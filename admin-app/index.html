@@ -28,7 +28,7 @@ const NAV=[
    ['expenses','💸 Expenses'],['pricing','💳 Pricing & Coupons'],
    ['academy','🎓 Academy Courses']]],
  ['People & Partners',[['employees','🧑‍💼 Employees & Departments'],
-   ['permissions','🔐 Permissions & Roles'],
+   ['accounts','👤 Accounts'],['permissions','🔐 Permissions & Roles'],
    ['partners','🤝 Partners & Affiliates'],['tickets','🎧 Support Tickets'],
    ['activity','🕘 Activity Log']]]];
 const TITLES={};NAV.forEach(g=>g[1].forEach(s=>TITLES[s[0]]=s[1].replace(/^\S+\s/,'')));
@@ -293,6 +293,34 @@ function section(route){
    ${Object.keys(labels).map(k=>`<label><input type="checkbox" name="nav" value="${k}" ${cur.includes(k)?'checked':''} style="width:auto"> ${labels[k]}</label>`).join('')}
    <p><button class="btn small">Save navigation</button></p></form>`;
  }
+ if(route==='accounts'){
+  let accounts=[];try{accounts=JSON.parse(localStorage.getItem('ronaq_accounts_v1'))||[]}catch(e){}
+  return `<p class="sub">Public signup creates Client, Student, Partner and Affiliate accounts.
+   <b>Staff accounts (CEO, Super Admin, Department Manager, Employee) are created here by the Super Admin.</b>
+   <span class="demo-flag">Demo</span> Accounts live on this device until Supabase Auth is connected;
+   passwords are hashed and never shown.</p>
+  <form class="form" id="acctForm"><h3>Create account</h3>
+   <label>Full name</label><input name="name" required>
+   <label>Email</label><input name="email" type="email" required>
+   <label>Role</label><select name="role">
+    <option value="employee">Employee</option>
+    <option value="department_manager">Department Manager</option>
+    <option value="ceo">CEO</option>
+    <option value="super_admin">Super Admin</option>
+    <option value="client">Client</option>
+    <option value="student">Student</option>
+    <option value="partner">Partner</option>
+    <option value="affiliate">Affiliate</option></select>
+   <label>Temporary password (8+ characters — user changes it in profile)</label>
+   <input name="password" type="password" required minlength="8">
+   <p><button class="btn small gold">Create account</button></p></form>
+  <div style="height:1.2rem"></div><h3>Accounts on this device</h3>
+  ${table(['Name','Email','Role','Created',''],
+   accounts.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.email)}</td>
+    <td><span class="tag gold">${esc(String(a.role).replace(/_/g,' '))}</span></td>
+    <td>${esc((a.created||'').slice(0,10))}</td>
+    <td><button class="btn small ghost" data-delacct="${esc(a.email)}">Delete</button></td></tr>`))}`;
+ }
  if(route==='permissions'){
   const R=db.permissions||{};
   return `<p class="sub">Role-based access structure. Enforced server-side with Supabase RLS in production; demo records the matrix.</p>
@@ -528,6 +556,23 @@ function bind(route){
   RonaqDB.log(db,'Homepage sections updated');});
  add('#navForm',fd=>{db.navConfig=fd.getAll('nav');
   RonaqDB.log(db,'Navigation updated: '+db.navConfig.join(', '));});
+ const acf=$('#acctForm');
+ if(acf)acf.onsubmit=e=>{e.preventDefault();const fd=new FormData(acf);
+  const email=String(fd.get('email')).trim().toLowerCase();
+  let accounts=[];try{accounts=JSON.parse(localStorage.getItem('ronaq_accounts_v1'))||[]}catch(err){}
+  if(accounts.some(a=>a.email===email)){toast('Account already exists.');return;}
+  let h=5381;const pw=fd.get('password');
+  for(let i=0;i<pw.length;i++)h=((h<<5)+h+pw.charCodeAt(i))>>>0;
+  accounts.push({name:fd.get('name'),email,phone:'',role:fd.get('role'),
+   pw:'demo-hash-'+h.toString(16),created:new Date().toISOString()});
+  localStorage.setItem('ronaq_accounts_v1',JSON.stringify(accounts));
+  db=RonaqDB.load();RonaqDB.log(db,'Account created by admin: '+email+' ('+fd.get('role')+')');
+  RonaqDB.save(db);toast('Account created: '+email);render();};
+ document.querySelectorAll('[data-delacct]').forEach(b=>b.onclick=()=>{
+  let accounts=[];try{accounts=JSON.parse(localStorage.getItem('ronaq_accounts_v1'))||[]}catch(err){}
+  accounts=accounts.filter(a=>a.email!==b.dataset.delacct);
+  localStorage.setItem('ronaq_accounts_v1',JSON.stringify(accounts));
+  toast('Account deleted.');render();});
  document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
   db=RonaqDB.load();const t=db.tasks.find(x=>String(x.id)===b.dataset.done);
   if(t){t.status='Done';RonaqDB.log(db,'Task done: '+t.title);}save('Task marked done.');render();});

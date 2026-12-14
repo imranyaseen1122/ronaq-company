@@ -12,7 +12,8 @@
 <button class="iconbtn burger" id="burger" aria-label="Menu">☰</button>
 <nav class="navlinks" id="navlinks"></nav>
 <button class="iconbtn" id="themeBtn" title="Light / dark mode">🌙</button>
-<a class="btn small gold" href="#/contact">Start an Inquiry</a>
+<a class="btn small ghost" href="#/login">Login</a>
+<a class="btn small gold" href="#/signup">Create Account</a>
 </div></header>
 <main id="app"></main>
 <footer><div class="wrap">
@@ -42,7 +43,7 @@ function buildNav(){
  const items=(db.navConfig&&db.navConfig.length?db.navConfig:Object.keys(NAV_LABELS).slice(0,9));
  $('#navlinks').innerHTML=items.filter(k=>NAV_LABELS[k])
   .map(k=>`<a href="#/${k}" data-p="${k}">${NAV_LABELS[k]}</a>`).join('')
-  +`<a href="#/client" data-p="client">Client Login</a>`;
+  +`<a href="#/account" data-p="account">My Account</a>`;
 }
 buildNav();
 $('#burger').onclick=()=>$('#navlinks').classList.toggle('open');
@@ -78,6 +79,21 @@ const formPage=(title,sub,fields,kind)=>`${pageHero(title,title,sub)}
  <label>Message</label><textarea name="message"></textarea>
  <p><button class="btn">Submit inquiry</button></p>
  <p class="sub">Submitting saves your inquiry in this demo and opens WhatsApp so you can also send it directly. No payment is taken here.</p></form></section>`;
+/* ---- Account system (DEMO layer) ----
+   Accounts are stored on this device only until Supabase Auth is connected.
+   Passwords are hashed before storage and never leave the device.
+   Staff/employee accounts are created by the Super Admin, not public signup. */
+const ACCT_KEY='ronaq_accounts_v1',SESS_KEY='ronaq_session_v1';
+const ROLES={client:'Client',student:'Student',partner:'Partner',affiliate:'Affiliate',
+ ceo:'CEO',super_admin:'Super Admin',department_manager:'Department Manager',employee:'Employee'};
+function hashPw(pw){let h=5381;for(let i=0;i<pw.length;i++)h=((h<<5)+h+pw.charCodeAt(i))>>>0;
+ return 'demo-hash-'+h.toString(16);}
+function loadAccounts(){try{return JSON.parse(localStorage.getItem(ACCT_KEY))||[]}catch(e){return[]}}
+function saveAccounts(a){localStorage.setItem(ACCT_KEY,JSON.stringify(a));}
+function session(){try{return JSON.parse(localStorage.getItem(SESS_KEY))}catch(e){return null}}
+function setSession(email){localStorage.setItem(SESS_KEY,JSON.stringify({email}));}
+function currentAccount(){const ss=session();if(!ss)return null;
+ return loadAccounts().find(a=>a.email===ss.email)||null;}
 function render(){
  db=RonaqDB.load();buildNav();
  const parts=(location.hash.replace('#/','')||'home').split('?')[0].split('/');
@@ -400,7 +416,83 @@ function render(){
    <p>${esc(b.desc)}</p></div></section>
    <section class="wrap">${martNav}${body}</section>`;
  }
- else if(route==='client'){
+ else if(route==='signup'){
+  h=`${pageHero('Create Account','Create your RONAQ COMPANY account','One account for the whole group — client projects, academy courses, partner and affiliate programmes.')}
+   <section class="narrow"><form class="form" id="signupForm">
+   <label>Full name</label><input name="name" required>
+   <label>Email</label><input name="email" type="email" required>
+   <label>WhatsApp number</label><input name="phone" placeholder="03xx xxxxxxx">
+   <label>Account type</label><select name="role">
+    <option value="client">Client / Customer</option>
+    <option value="student">Student (RONAQ ACADEMY)</option>
+    <option value="partner">Partner</option>
+    <option value="affiliate">Affiliate</option></select>
+   <p class="sub">Staff and employee accounts are created by the Super Admin only.</p>
+   <label>Password (8+ characters)</label><input name="password" type="password" required minlength="8">
+   <label>Confirm password</label><input name="confirm" type="password" required minlength="8">
+   <p><button class="btn" style="width:100%">Create account</button></p>
+   <p class="sub"><span class="demo-flag">Demo mode</span> Accounts are stored on this device only until the secure backend (Supabase Auth) is connected. Already have an account? <a href="#/login"><b>Login</b></a></p>
+   </form></section>`;
+ }
+ else if(route==='login'){
+  h=`${pageHero('Login','Login to RONAQ COMPANY','Access your dashboard — client, student, partner, affiliate or staff.')}
+   <section class="narrow"><form class="form" id="loginForm">
+   <label>Email</label><input name="email" type="email" required>
+   <label>Password</label><input name="password" type="password" required>
+   <p><button class="btn" style="width:100%">Login</button></p>
+   <p class="sub"><a href="#/recover"><b>Forgot password?</b></a> · New here? <a href="#/signup"><b>Create account</b></a></p>
+   <p class="sub"><span class="demo-flag">Demo mode</span> Login checks accounts created on this device.</p>
+   </form></section>`;
+ }
+ else if(route==='recover'){
+  h=`${pageHero('Password Recovery','Recover your password','Demo recovery on this device. Real email recovery arrives with the secure backend.')}
+   <section class="narrow"><form class="form" id="recoverForm">
+   <label>Account email</label><input name="email" type="email" required>
+   <p><button class="btn">Get recovery code</button></p>
+   <div id="recoverOut"></div></form>
+   <form class="form" id="resetForm" style="margin-top:1.2rem">
+   <label>Recovery code</label><input name="code" required>
+   <label>New password (8+ characters)</label><input name="password" type="password" required minlength="8">
+   <p><button class="btn gold">Set new password</button></p></form></section>`;
+ }
+ else if(route==='account'){
+  const acct=currentAccount();
+  if(!acct){location.hash='#/login';return;}
+  const roleName=ROLES[acct.role]||acct.role;
+  const roleCards={
+   client:`<div class="card"><h3>My Orders</h3>${db.demoData.orders.map(o=>`<p>${esc(o.id)} · ${esc(brand(o.brand).name||o.brand)} · <b>${esc(o.status)}</b></p>`).join('')}<a class="btn small ghost" href="#/mart/track">Track MART order</a></div>
+    <div class="card"><h3>My Projects</h3>${db.demoData.projects.map(x=>`<p>${esc(x.name)} — ${esc(x.progress)}% · ${esc(x.status)}</p>`).join('')}</div>
+    <div class="card"><h3>Payment History</h3>${db.demoData.payments.map(x=>`<p>${esc(x.ref)} · ${esc(x.method)} · ${esc(x.status)}</p>`).join('')}</div>`,
+   student:`<div class="card"><h3>My Courses</h3>${db.courses.map(c=>`<p>${esc(c.name)} — ${esc(c.lessons)} lessons</p>`).join('')}<a class="btn small ghost" href="#/academy">Browse ACADEMY</a></div>
+    <div class="card"><h3>Learning Progress</h3>${db.students.map(x=>`<p>${esc(x.course)} — ${esc(x.progress)}%</p>`).join('')}</div>`,
+   partner:`<div class="card"><h3>Partner Overview</h3><p>Referral activity and commissions appear here once approved by the Super Admin.</p><a class="btn small ghost" href="#/partners">Partner programme</a></div>
+    <div class="card"><h3>Commissions</h3>${db.commissions.map(c=>`<p>${esc(c.partner)} · ${esc(c.rate)} · ${esc(c.status)}</p>`).join('')}</div>`,
+   affiliate:`<div class="card"><h3>Affiliate Overview</h3><p>Your referral code is issued after Super Admin approval. Share division services and earn on approved work.</p><a class="btn small ghost" href="#/affiliate">Affiliate programme</a></div>
+    <div class="card"><h3>Commissions</h3>${db.commissions.map(c=>`<p>${esc(c.partner)} · ${esc(c.rate)} · ${esc(c.status)}</p>`).join('')}</div>`,
+   employee:`<div class="card"><h3>My Tasks</h3>${db.tasks.map(t=>`<p>${esc(t.title)} · <b>${esc(t.status)}</b>${t.deadline?' · due '+esc(t.deadline):''}</p>`).join('')||'<p>No tasks assigned.</p>'}</div>`,
+   department_manager:`<div class="card"><h3>Department Tasks</h3>${db.tasks.map(t=>`<p>${esc(t.title)} — ${esc(t.assignee||'unassigned')} · <b>${esc(t.status)}</b></p>`).join('')}</div>
+    <div class="card"><h3>Departments</h3>${(db.departments||[]).map(d=>`<p>${esc(d.name)}</p>`).join('')}</div>`,
+   ceo:`<div class="card"><h3>Group Overview</h3><p>Divisions: <b>${db.brands.length}</b> · Services: <b>${db.services.length}</b> · Inquiries: <b>${db.inquiries.length}</b></p><p class="sub">Full executive reports live in the Admin Dashboard.</p></div>`,
+   super_admin:`<div class="card"><h3>Super Admin</h3><p>Full control lives in the separate Admin Dashboard.</p><a class="btn small" href="https://ronaq-company-admin.vercel.app" target="_blank" rel="noopener">Open Admin Dashboard ↗</a></div>`};
+  h=`${pageHero('My Account',esc(roleName)+' Dashboard','Welcome, '+esc(acct.name)+'.')}
+   <section class="wrap">
+   <div class="row" style="justify-content:space-between">
+    <p><b>${esc(acct.name)}</b> · ${esc(acct.email)} · <span class="tag gold">${esc(roleName)}</span> <span class="demo-flag">Demo account</span></p>
+    <button class="btn small" id="acctLogout">Logout</button></div>
+   <div class="grid" style="margin-top:1.2rem">${roleCards[acct.role]||roleCards.client}
+    <div class="card"><h3>Support Tickets</h3><p>${(db.demoData.tickets||[]).length} ticket(s) on this device.</p>
+     <a class="btn small ghost" href="#/support">Open a ticket</a></div>
+    <div class="card"><h3>Notifications</h3>${db.demoData.notifications.map(n=>`<p>${esc(n.text)}</p>`).join('')}</div>
+   </div>
+   <form class="form" id="profileForm" style="margin-top:1.6rem"><h3>Profile &amp; settings</h3>
+    <label>Full name</label><input name="name" value="${esc(acct.name)}" required>
+    <label>WhatsApp number</label><input name="phone" value="${esc(acct.phone||'')}">
+    <label>New password (leave blank to keep)</label><input name="password" type="password" minlength="8">
+    <p><button class="btn small">Save profile</button></p></form>
+   </section>`;
+ }
+ else if(route==='client'){location.hash='#/account';return;}
+ else if(route==='client-old'){
   const user=JSON.parse(localStorage.getItem('ronaq_client')||'null');
   if(!user){
    h=`${pageHero('Client Login','Client Account','Demo client account — real accounts arrive with the Supabase backend.')}
@@ -484,6 +576,48 @@ function bind(){
   const o=db.demoData.orders.find(x=>x.id.toLowerCase()===q.toLowerCase());
   $('#trackOut').innerHTML=o?`<div class="note" style="margin-top:1rem"><b>${esc(o.id)}</b> — ${esc(o.status)} · ${esc(brand(o.brand).name||o.brand)} · ${esc(o.date)}</div>`
    :`<div class="note" style="margin-top:1rem">No demo order found with that number. For a real MART order, contact WhatsApp +92 337 2856143.</div>`;};
+ const su=$('#signupForm');
+ if(su)su.onsubmit=e=>{e.preventDefault();const fd=new FormData(su);
+  if(fd.get('password')!==fd.get('confirm')){toast('Passwords do not match.');return;}
+  const email=String(fd.get('email')).trim().toLowerCase();
+  const accounts=loadAccounts();
+  if(accounts.some(a=>a.email===email)){toast('Account already exists — please login.');location.hash='#/login';return;}
+  accounts.push({name:fd.get('name'),email,phone:fd.get('phone'),role:fd.get('role'),
+   pw:hashPw(fd.get('password')),created:new Date().toISOString()});
+  saveAccounts(accounts);setSession(email);
+  db=RonaqDB.load();RonaqDB.log(db,'Demo account created: '+email+' ('+fd.get('role')+')');RonaqDB.save(db);
+  toast('Account created. Welcome to RONAQ COMPANY.');location.hash='#/account';render();};
+ const li=$('#loginForm');
+ if(li)li.onsubmit=e=>{e.preventDefault();const fd=new FormData(li);
+  const email=String(fd.get('email')).trim().toLowerCase();
+  const acct=loadAccounts().find(a=>a.email===email);
+  if(!acct||acct.pw!==hashPw(fd.get('password'))){
+   toast('Email or password is incorrect.');return;}
+  setSession(email);toast('Welcome back, '+acct.name+'.');location.hash='#/account';render();};
+ const rf=$('#recoverForm');
+ if(rf)rf.onsubmit=e=>{e.preventDefault();const fd=new FormData(rf);
+  const email=String(fd.get('email')).trim().toLowerCase();
+  const acct=loadAccounts().find(a=>a.email===email);
+  if(!acct){$('#recoverOut').innerHTML='<div class="note" style="margin-top:1rem">No demo account found with that email on this device.</div>';return;}
+  const code=String(Math.floor(100000+Math.random()*900000));
+  sessionStorage.setItem('ronaq_recover',JSON.stringify({email,code}));
+  $('#recoverOut').innerHTML='<div class="note" style="margin-top:1rem">Demo recovery code (shown on this device only): <b>'+code+'</b><br>With the secure backend this code is emailed instead.</div>';};
+ const rsf=$('#resetForm');
+ if(rsf)rsf.onsubmit=e=>{e.preventDefault();const fd=new FormData(rsf);
+  const rec=JSON.parse(sessionStorage.getItem('ronaq_recover')||'null');
+  if(!rec||rec.code!==String(fd.get('code')).trim()){toast('Recovery code is incorrect.');return;}
+  const accounts=loadAccounts();const acct=accounts.find(a=>a.email===rec.email);
+  if(acct){acct.pw=hashPw(fd.get('password'));saveAccounts(accounts);}
+  sessionStorage.removeItem('ronaq_recover');
+  toast('Password updated. Please login.');location.hash='#/login';render();};
+ const alo=$('#acctLogout');
+ if(alo)alo.onclick=()=>{localStorage.removeItem(SESS_KEY);toast('Logged out.');location.hash='#/home';render();};
+ const pf=$('#profileForm');
+ if(pf)pf.onsubmit=e=>{e.preventDefault();const fd=new FormData(pf);
+  const accounts=loadAccounts();const acct=accounts.find(a=>a.email===session().email);
+  if(acct){acct.name=fd.get('name');acct.phone=fd.get('phone');
+   if(fd.get('password'))acct.pw=hashPw(fd.get('password'));saveAccounts(accounts);}
+  toast('Profile saved.');render();};
  const cl=$('#clientLogin');
  if(cl)cl.onsubmit=e=>{e.preventDefault();const fd=new FormData(cl);
   localStorage.setItem('ronaq_client',JSON.stringify({email:fd.get('email')}));
