@@ -16,14 +16,19 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';se
 function save(msg){RonaqDB.save(db);if(msg)toast(msg);}
 const brand=id=>db.brands.find(b=>b.id===id)||{};
 const NAV=[
- ['Group',[['dashboard','📊 Dashboard & Analytics'],['reports','📈 Reports'],
-   ['divisions','🏢 Six Divisions'],['content','🧩 Pages & Content'],
-   ['news','📰 News & Careers'],['settings','⚙️ Settings & Security']]],
- ['Business',[['services','🛠️ Services'],['products','🛍️ MART Products'],
-   ['orders','🧾 Orders'],['clients','👥 Clients'],['projects','📌 Projects'],
-   ['inquiries','✉️ Inquiries'],['pricing','💳 Pricing & Coupons'],
+ ['Headquarters',[['dashboard','📊 Dashboard & Analytics'],['reports','📈 Reports & Revenue'],
+   ['roles','👑 Role Dashboards'],['divisions','🏢 Divisions'],
+   ['content','🧩 Pages & Content'],['homepage','🏠 Homepage Editor'],
+   ['navmgr','🧭 Navigation'],['news','📰 News & Careers'],
+   ['policies','📜 Policies & Documents'],['settings','⚙️ Settings & Security']]],
+ ['Operations',[['services','🛠️ Services'],['products','🛍️ MART Products'],
+   ['orders','🧾 Orders'],['crm','🤝 Client CRM'],['clients','👥 Clients'],
+   ['projects','📌 Projects'],['tasks','✅ Tasks & Deadlines'],
+   ['inquiries','✉️ Inquiries'],['invoices','🧾 Invoices'],
+   ['expenses','💸 Expenses'],['pricing','💳 Pricing & Coupons'],
    ['academy','🎓 Academy Courses']]],
  ['People & Partners',[['employees','🧑‍💼 Employees & Departments'],
+   ['permissions','🔐 Permissions & Roles'],
    ['partners','🤝 Partners & Affiliates'],['tickets','🎧 Support Tickets'],
    ['activity','🕘 Activity Log']]]];
 const TITLES={};NAV.forEach(g=>g[1].forEach(s=>TITLES[s[0]]=s[1].replace(/^\S+\s/,'')));
@@ -76,10 +81,28 @@ function section(route){
      <td>${db.services.filter(s=>s.brand===b.id).length}</td>
      <td>${D.orders.filter(o=>o.brand===b.id).length}</td>
      <td>${D.projects.filter(p=>p.brand===b.id).length}</td></tr>`))}
+   <h3 style="margin-top:1.4rem">Revenue &amp; monthly performance (demo)</h3>
+   ${table(['Division','Orders','Revenue (demo)','Invoices','Expenses'],
+    db.brands.map(b=>`<tr><td><b>${esc(b.name)}</b></td>
+     <td>${D.orders.filter(o=>o.brand===b.id).length}</td>
+     <td>Rs ${D.orders.filter(o=>o.brand===b.id).reduce((x,o)=>x+(+o.total||0),0)}</td>
+     <td>${(db.invoices||[]).filter(i=>i.division===b.id).length}</td>
+     <td>Rs ${(db.expenses||[]).filter(e=>e.division===b.id).reduce((x,e)=>x+(+e.amount||0),0)}</td></tr>`))}
+   <p class="sub">Monthly reports generate from real orders/invoices once the backend is connected.</p>
    <p style="margin-top:1rem"><button class="btn small navy" id="exportBtn">Export demo data (JSON)</button></p></div>`:''}`;
  }
  if(route==='divisions'){
-  return `<p class="sub">Control each of the six divisions independently — identity, branding, text and status. Changes reflect on the public website on this device immediately (demo).</p>
+  return `<form class="form" id="divAddForm"><h3>Add a new division / company</h3>
+   <p class="sub">Flexible architecture — new divisions appear on the public website without a rebuild (demo layer).</p>
+   <label>Division name</label><input name="name" required placeholder="RONAQ …">
+   <label>Category</label><input name="category" placeholder="e.g. Logistics">
+   <label>Tagline</label><input name="tagline">
+   <label>Description</label><textarea name="desc"></textarea>
+   <label>Logo icon</label><input name="icon" maxlength="4" value="🏢">
+   <label>Brand colour</label><input name="color" type="color" value="#c9a227">
+   <p><button class="btn small gold">Add division</button></p></form>
+  <div style="height:1.4rem"></div>
+  <p class="sub">Control each division independently — identity, branding, text and status. Changes reflect on the public website on this device immediately (demo).</p>
   <div class="grid2">${db.brands.map(b=>`<form class="form div-form" data-id="${b.id}">
    <div class="row"><div class="div-mark" style="--dc:${esc(b.color)}">${b.icon}</div>
    <div><h3 style="margin:0">${esc(b.name)}</h3><span class="tag">${esc(b.category)}</span>
@@ -159,6 +182,126 @@ function section(route){
     <td>${esc(i.division||i.subject||'')}</td><td>${esc(i.message||'')}</td>
     <td>${esc((i.at||'').slice(0,10))}</td></tr>`))
    +`<p class="sub" style="margin-top:1rem">Inquiries submitted on the public website (this device, demo) appear here. Real inquiries also arrive on WhatsApp +92 337 2856143.</p>`;
+ }
+ if(route==='roles'){
+  const R=db.permissions||{};
+  const view=(title,items)=>`<div class="card"><h3>${title}</h3>
+   <p>${(items||[]).map(i=>`✓ ${esc(i)}`).join('<br>')||'—'}</p></div>`;
+  return `<p class="sub">Six role dashboards share one backend. Permissions are enforced server-side in production (Supabase RLS); demo shows the structure.</p>
+  <div class="grid">
+   ${view('👑 CEO Dashboard',R.ceo)}
+   ${view('🛡️ Super Admin Dashboard',R.super_admin)}
+   ${view('🧭 Department Manager',R.department_manager)}
+   ${view('🧑‍💻 Employee Dashboard',R.employee)}
+   ${view('👤 Client Dashboard',R.client)}
+   ${view('🤝 Partner Dashboard',R.partner)}
+  </div>
+  <div class="card" style="margin-top:1.2rem"><h3>Executive summary <span class="demo-flag">Demo</span></h3>
+   <p>Divisions: <b>${db.brands.length}</b> · Services: <b>${db.services.length}</b> ·
+   Inquiries: <b>${db.inquiries.length}</b> · Open tasks: <b>${db.tasks.filter(t=>t.status!=='Done').length}</b> ·
+   Employees: <b>${D.staff.length}</b> · Departments: <b>${(db.departments||[]).length}</b></p></div>`;
+ }
+ if(route==='crm'){
+  return `<form class="form" id="crmForm"><h3>Add CRM record</h3>
+   <label>Client / lead name</label><input name="name" required>
+   <label>Stage</label><select name="stage"><option>Lead</option><option>Client</option>
+    <option>Partner</option><option>Student</option></select>
+   <label>Division</label><select name="division">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+   <label>Note / last communication</label><textarea name="note"></textarea>
+   <p><button class="btn small">Add to CRM</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Name','Stage','Division','Note'],
+    (db.crm||[]).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td><span class="tag gold">${esc(c.stage)}</span></td>
+     <td>${esc(brand(c.division).name||c.division)}</td><td>${esc(c.note||'')}</td></tr>`));
+ }
+ if(route==='tasks'){
+  return `<form class="form" id="taskForm"><h3>Assign task</h3>
+   <label>Task</label><input name="title" required>
+   <label>Project</label><input name="project">
+   <label>Assignee</label><input name="assignee" placeholder="Employee name">
+   <label>Deadline</label><input name="deadline" type="date">
+   <p><button class="btn small">Assign task</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Task','Project','Assignee','Deadline','Status',''],
+    db.tasks.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(t.project||'')}</td>
+     <td>${esc(t.assignee||'')}</td><td>${esc(t.deadline||'—')}</td>
+     <td><span class="tag ${t.status==='Done'?'gold':'red'}">${esc(t.status)}</span></td>
+     <td>${t.status!=='Done'?`<button class="btn small ghost" data-done="${t.id}">Mark done</button>`:''}</td></tr>`))
+   +`<p class="sub" style="margin-top:1rem">Team collaboration: assignments, deadlines and status in one place. Client communication stays on WhatsApp + inquiry records.</p>`;
+ }
+ if(route==='invoices'){
+  return `<form class="form" id="invForm"><h3>Create invoice (demo)</h3>
+   <label>Client</label><input name="client" required>
+   <label>Division</label><select name="division">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+   <label>Amount (Rs)</label><input name="amount" type="number" min="0">
+   <label>Due date</label><input name="due" type="date">
+   <p><button class="btn small">Create invoice</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Invoice','Client','Division','Amount','Status','Due'],
+    (db.invoices||[]).map(i=>`<tr><td><b>${esc(i.id)}</b></td><td>${esc(i.client)}</td>
+     <td>${esc(brand(i.division).name||i.division)}</td><td>Rs ${esc(i.amount)}</td>
+     <td>${esc(i.status)}</td><td>${esc(i.due||'')}</td></tr>`))
+   +`<p class="sub">Invoices are records only — no payment is simulated as received.</p>`;
+ }
+ if(route==='expenses'){
+  return `<form class="form" id="expForm"><h3>Record expense (demo)</h3>
+   <label>Title</label><input name="title" required>
+   <label>Division</label><select name="division"><option value="company">RONAQ COMPANY (HQ)</option>
+    ${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+   <label>Amount (Rs)</label><input name="amount" type="number" min="0">
+   <label>Date</label><input name="date" type="date">
+   <p><button class="btn small">Record expense</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Expense','Division','Amount','Date','Status'],
+    (db.expenses||[]).map(e=>`<tr><td><b>${esc(e.title)}</b></td>
+     <td>${e.division==='company'?'HQ':esc(brand(e.division).name||e.division)}</td>
+     <td>Rs ${esc(e.amount)}</td><td>${esc(e.date||'')}</td><td>${esc(e.status||'Recorded')}</td></tr>`));
+ }
+ if(route==='policies'){
+  return `<div class="grid2">
+   <form class="form" id="policyForm"><h3>Add company policy</h3>
+    <label>Title</label><input name="title" required>
+    <label>Body</label><textarea name="body"></textarea>
+    <p><button class="btn small">Save policy</button></p></form>
+   <form class="form" id="docForm"><h3>Add corporate document</h3>
+    <label>Title</label><input name="title" required>
+    <label>Kind</label><input name="kind" placeholder="Company / Branding / Legal…">
+    <label>Note</label><textarea name="note"></textarea>
+    <p><button class="btn small">Save document record</button></p></form></div>
+  <div style="height:1.2rem"></div><h3>Company policies</h3>
+  ${table(['Policy','Body'],(db.policies||[]).map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.body||'')}</td></tr>`))}
+  <h3 style="margin-top:1.6rem">Corporate documents</h3>
+  ${table(['Document','Kind','Note'],(db.documents||[]).map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.kind||'')}</td><td>${esc(x.note||'')}</td></tr>`))}`;
+ }
+ if(route==='homepage'){
+  const H=db.homepage||{};
+  const chk=(k,label)=>`<label><input type="checkbox" name="${k}" ${H[k]!==false?'checked':''} style="width:auto"> ${label}</label>`;
+  return `<form class="form" id="homeForm"><h3>Dynamic homepage editor</h3>
+   <p class="sub">Show or hide homepage sections. Hero text is edited in Pages &amp; Content.</p>
+   ${chk('showSolutions','Business Solutions section')}
+   ${chk('showInnovation','Innovation & Technology section')}
+   ${chk('showPortfolio','Corporate Portfolio section')}
+   ${chk('showStats','Group statistics band')}
+   ${chk('showPartners','Partnerships section')}
+   <p><button class="btn small">Save homepage</button></p></form>`;
+ }
+ if(route==='navmgr'){
+  const labels={home:'Home',about:'Our Company',divisions:'Divisions',services:'Services',
+   solutions:'Our Solutions',innovation:'Innovation',portfolio:'Our Projects',
+   news:'News & Updates',careers:'Careers',partners:'Become a Partner',
+   opportunities:'Business Opportunities',team:'Our Team',leadership:'Leadership',
+   contact:'Contact HQ',pricing:'Pricing',faq:'FAQ'};
+  const cur=db.navConfig||[];
+  return `<form class="form" id="navForm"><h3>Custom navigation management</h3>
+   <p class="sub">Tick the items shown in the public website header, in this order. Shopping links never appear in corporate navigation.</p>
+   ${Object.keys(labels).map(k=>`<label><input type="checkbox" name="nav" value="${k}" ${cur.includes(k)?'checked':''} style="width:auto"> ${labels[k]}</label>`).join('')}
+   <p><button class="btn small">Save navigation</button></p></form>`;
+ }
+ if(route==='permissions'){
+  const R=db.permissions||{};
+  return `<p class="sub">Role-based access structure. Enforced server-side with Supabase RLS in production; demo records the matrix.</p>
+  ${table(['Role','Permissions'],
+   Object.keys(R).map(r=>`<tr><td><b>${esc(r.replace(/_/g,' '))}</b></td>
+    <td>${R[r].map(x=>`<span class="tag">${esc(x)}</span>`).join(' ')}</td></tr>`))}
+  <div class="card" style="margin-top:1.2rem"><h3>Language management</h3>
+   ${(db.languages||[]).map(l=>`<p><b>${esc(l.name)}</b> (${esc(l.code)}) — ${l.active?'Active':'Inactive'}</p>`).join('')}
+   <p class="sub">English is the group language. Additional languages are added here when translations are ready — none are faked.</p></div>`;
  }
  if(route==='employees'){
   return `<div class="grid2">
@@ -358,6 +501,36 @@ function bind(route){
   db.pages.founder=fd.get('founder');RonaqDB.log(db,'Company content updated');});
  add('#settingsForm',fd=>{['company','tagline','whatsapp','email','address','seoTitle','seoDescription']
   .forEach(k=>db.settings[k]=fd.get(k));RonaqDB.log(db,'Settings updated');});
+ add('#divAddForm',fd=>{const name=String(fd.get('name')||'').trim();
+  const id=name.toLowerCase().replace(/^ronaq\s+/,'').replace(/[^a-z0-9]+/g,'-')||('div-'+Date.now());
+  db.brands.push({id:db.brands.some(b=>b.id===id)?id+'-'+Date.now():id,name,
+   category:fd.get('category')||'Division',tagline:fd.get('tagline')||'',
+   desc:fd.get('desc')||'',icon:fd.get('icon')||'🏢',color:fd.get('color')||'#c9a227',
+   url:'',active:true,services:[]});
+  RonaqDB.log(db,'Division added: '+name);});
+ add('#crmForm',fd=>{db.crm=db.crm||[];db.crm.unshift({id:Date.now(),name:fd.get('name'),
+  stage:fd.get('stage'),division:fd.get('division'),note:fd.get('note')});});
+ add('#taskForm',fd=>db.tasks.unshift({id:Date.now(),title:fd.get('title'),
+  project:fd.get('project'),assignee:fd.get('assignee'),deadline:fd.get('deadline'),status:'Open'}));
+ add('#invForm',fd=>{db.invoices=db.invoices||[];
+  db.invoices.unshift({id:'DEMO-INV-'+Math.floor(100+Math.random()*900),client:fd.get('client'),
+   division:fd.get('division'),amount:fd.get('amount'),due:fd.get('due'),status:'Draft (demo)'});});
+ add('#expForm',fd=>{db.expenses=db.expenses||[];
+  db.expenses.unshift({id:Date.now(),title:fd.get('title'),division:fd.get('division'),
+   amount:fd.get('amount'),date:fd.get('date'),status:'Recorded (demo)'});});
+ add('#policyForm',fd=>{db.policies=db.policies||[];
+  db.policies.unshift({id:Date.now(),title:fd.get('title'),body:fd.get('body')});});
+ add('#docForm',fd=>{db.documents=db.documents||[];
+  db.documents.unshift({id:Date.now(),title:fd.get('title'),kind:fd.get('kind'),note:fd.get('note')});});
+ add('#homeForm',fd=>{db.homepage={};
+  ['showSolutions','showInnovation','showPortfolio','showStats','showPartners']
+   .forEach(k=>db.homepage[k]=!!fd.get(k));
+  RonaqDB.log(db,'Homepage sections updated');});
+ add('#navForm',fd=>{db.navConfig=fd.getAll('nav');
+  RonaqDB.log(db,'Navigation updated: '+db.navConfig.join(', '));});
+ document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
+  db=RonaqDB.load();const t=db.tasks.find(x=>String(x.id)===b.dataset.done);
+  if(t){t.status='Done';RonaqDB.log(db,'Task done: '+t.title);}save('Task marked done.');render();});
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
   const [kind,id]=b.dataset.del.split(':');db=RonaqDB.load();
   if(kind==='news'||kind==='jobs')db[kind].splice(+id,1);

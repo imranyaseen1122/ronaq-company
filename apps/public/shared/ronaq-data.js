@@ -116,6 +116,26 @@ const seed={
  media:[],
  addresses:[{id:1,label:'Home (demo)',address:'Demo address — add your real address',city:'Mailsi'}],
  cart:[],
+ policies:[
+  {id:1,title:'Code of Conduct (draft)',body:'Draft — published by the Super Admin after review.'},
+  {id:2,title:'Privacy & Data Policy (draft)',body:'Draft — reviewed before publication. Not legal advice.'},
+  {id:3,title:'Refund & Delivery Policy (draft)',body:'Draft — MART delivery/refund terms confirmed by the owner.'}],
+ documents:[
+  {id:1,title:'Corporate profile (placeholder)',kind:'Company',note:'Added by Super Admin when ready.'},
+  {id:2,title:'Division brand guidelines (placeholder)',kind:'Branding',note:'Per-division identity files live here.'}],
+ invoices:[{id:'DEMO-INV-1',client:'Demo Customer',division:'web',amount:0,status:'Draft (demo)',due:'2026-12-31'}],
+ expenses:[{id:1,title:'Demo expense — hosting',division:'company',amount:0,date:'2026-12-01',status:'Demo only'}],
+ crm:[{id:1,name:'Demo Customer',stage:'Client',division:'web',note:'Demo CRM record — real clients added by admin.'}],
+ navConfig:['home','about','divisions','solutions','innovation','portfolio','news','careers','contact'],
+ homepage:{showSolutions:true,showInnovation:true,showPortfolio:true,showStats:true,showPartners:true},
+ languages:[{code:'en',name:'English',active:true}],
+ permissions:{
+  ceo:['View group reports','Approve divisions','View finance'],
+  super_admin:['Full website control','Division control','Employee permissions','Global settings'],
+  department_manager:['Manage department tasks','View division analytics'],
+  employee:['View assigned tasks','Update task status'],
+  client:['View own orders & projects','Open support tickets'],
+  partner:['View referrals & commissions','Request payout']},
  activity:[{at:new Date().toISOString(),text:'Demo database initialised'}]
 };
 function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.parse(raw);
@@ -126,6 +146,10 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.pa
  if(!db.departments)db.departments=JSON.parse(JSON.stringify(seed.departments));
  if(!db.solutions)db.solutions=JSON.parse(JSON.stringify(seed.solutions));
  if(!db.innovation)db.innovation=JSON.parse(JSON.stringify(seed.innovation));
+ ['policies','documents','invoices','expenses','crm','navConfig','languages'].forEach(k=>{
+  if(!db[k])db[k]=JSON.parse(JSON.stringify(seed[k]));});
+ if(!db.homepage)db.homepage=JSON.parse(JSON.stringify(seed.homepage));
+ if(!db.permissions)db.permissions=JSON.parse(JSON.stringify(seed.permissions));
  return db;}}catch(e){}return JSON.parse(JSON.stringify(seed));}
 function save(db){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
 window.RonaqDB={load,save,seed,

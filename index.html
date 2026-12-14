@@ -21,7 +21,7 @@
 <p>WhatsApp: +92 337 2856143</p></div>
 <div><h4>Divisions</h4><span id="footBrands"></span></div>
 <div><h4>Company</h4><a href="#/about">About the Group</a><a href="#/leadership">Vision &amp; Leadership</a><a href="#/portfolio">Portfolio</a><a href="#/news">Company News</a><a href="#/careers">Careers</a><a href="#/partners">Partners</a></div>
-<div><h4>Business</h4><a href="#/services">Services</a><a href="#/pricing">Pricing</a><a href="#/affiliate">Affiliate Program</a><a href="#/franchise">Franchise</a><a href="#/support">Support</a><a href="#/contact">Contact &amp; Inquiry</a></div>
+<div><h4>Business</h4><a href="#/services">Services</a><a href="#/pricing">Pricing</a><a href="#/affiliate">Affiliate Program</a><a href="#/franchise">Franchise</a><a href="#/support">Support</a><a href="#/contact">Contact Headquarters</a><a href="#/team">Our Team</a><a href="#/opportunities">Business Opportunities</a></div>
 </div>
 <div class="foot-base"><div class="in">
 <span>© RONAQ COMPANY. Parent corporation — online shopping is operated only by the RONAQ MART division.</span>
@@ -34,11 +34,17 @@ let db=RonaqDB.load();
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
 const WA='https://wa.me/923372856143';
 /* Corporate navigation — no shop/cart links. Shopping lives only inside RONAQ MART. */
-const PAGES=[['home','Home'],['about','About'],['divisions','Divisions'],['services','Services'],
-['solutions','Solutions'],['portfolio','Portfolio'],['news','News'],['careers','Careers'],
-['partners','Partners'],['contact','Contact']];
-$('#navlinks').innerHTML=PAGES.map(p=>`<a href="#/${p[0]}" data-p="${p[0]}">${p[1]}</a>`).join('')
- +`<a href="#/client" data-p="client">Client Login</a>`;
+const NAV_LABELS={home:'Home',about:'Our Company',divisions:'Divisions',services:'Services',
+ solutions:'Our Solutions',innovation:'Innovation',portfolio:'Our Projects',news:'News & Updates',
+ careers:'Careers',partners:'Become a Partner',opportunities:'Business Opportunities',
+ team:'Our Team',leadership:'Leadership',contact:'Contact HQ',pricing:'Pricing',faq:'FAQ'};
+function buildNav(){
+ const items=(db.navConfig&&db.navConfig.length?db.navConfig:Object.keys(NAV_LABELS).slice(0,9));
+ $('#navlinks').innerHTML=items.filter(k=>NAV_LABELS[k])
+  .map(k=>`<a href="#/${k}" data-p="${k}">${NAV_LABELS[k]}</a>`).join('')
+  +`<a href="#/client" data-p="client">Client Login</a>`;
+}
+buildNav();
 $('#burger').onclick=()=>$('#navlinks').classList.toggle('open');
 const theme=localStorage.getItem('ronaq_theme')||'light';
 document.documentElement.dataset.theme=theme;
@@ -73,7 +79,7 @@ const formPage=(title,sub,fields,kind)=>`${pageHero(title,title,sub)}
  <p><button class="btn">Submit inquiry</button></p>
  <p class="sub">Submitting saves your inquiry in this demo and opens WhatsApp so you can also send it directly. No payment is taken here.</p></form></section>`;
 function render(){
- db=RonaqDB.load();
+ db=RonaqDB.load();buildNav();
  const parts=(location.hash.replace('#/','')||'home').split('?')[0].split('/');
  let route=parts[0],param=parts[1];
  /* legacy shop routes now live under the MART division only */
@@ -119,23 +125,23 @@ function render(){
    <p class="sub">Each division has its own identity, services and leadership — governed centrally by RONAQ COMPANY.</p></div>
    <a class="btn small ghost" href="#/divisions">All divisions →</a></div>
    <div class="grid">${brands.map(divCard).join('')}</div></div></section>
-   <section class="wrap"><div class="kicker">Business Solutions</div>
+   ${(db.homepage||{}).showSolutions===false?'':`<section class="wrap"><div class="kicker">Business Solutions</div>
    <h2 class="sec">Solutions for every stage of growth</h2><div class="gold-rule"></div>
    <div class="grid">${(db.solutions||[]).map(s=>`<div class="card fade"><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
-    <a class="btn small ghost" href="#/solutions">Learn more →</a></div>`).join('')}</div></section>
-   <section class="band-navy"><div class="wrap">
+    <a class="btn small ghost" href="#/solutions">Learn more →</a></div>`).join('')}</div></section>`}
+   ${(db.homepage||{}).showInnovation===false?'':`<section class="band-navy"><div class="wrap">
    <div class="kicker">Technology &amp; Innovation</div>
    <h2 class="sec">Innovation across the group</h2>
    <p class="sub">Shared technology and AI capability power every division.</p>
    <div class="grid" style="margin-top:1.4rem">${(db.innovation||[]).map(s=>`<div class="card fade"><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
-   </div></section>
-   <section class="wrap"><div class="sec-head"><div><div class="kicker">Corporate Portfolio</div>
+   </div></section>`}
+   ${(db.homepage||{}).showPortfolio===false?'':`<section class="wrap"><div class="sec-head"><div><div class="kicker">Corporate Portfolio</div>
    <h2 class="sec">Work delivered by our divisions</h2></div>
    <a class="btn small ghost" href="#/portfolio">Full portfolio →</a></div>
    <div class="grid">${db.portfolio.slice(0,3).map(p=>`<div class="card fade">
     <span class="tag">${esc(brand(p.brand).name||'')}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
-    ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}</div>`).join('')}</div></section>
-   <section class="band"><div class="wrap">
+    ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}</div>`).join('')}</div></section>`}
+   ${(db.homepage||{}).showStats===false?'':`<section class="band"><div class="wrap">
    <div class="stats">
     <div><b>6</b><span>Business divisions</span></div>
     <div><b>${db.services.length}+</b><span>Services offered</span></div>
@@ -143,14 +149,14 @@ function render(){
     <div><b>16</b><span>Services on RONAQ CREATIVE</span></div>
    </div>
    <p class="sub" style="text-align:center;margin:1rem auto 0">Group figures shown are live division catalogue counts. <span class="demo-flag">Demo mode</span></p>
-   </div></section>
-   <section class="wrap"><div class="kicker">Partnerships</div>
+   </div></section>`}
+   ${(db.homepage||{}).showPartners===false?'':`<section class="wrap"><div class="kicker">Partnerships</div>
    <h2 class="sec">Grow with the group</h2><div class="gold-rule"></div>
    <div class="grid">
     <div class="card fade"><h3>Business Partners</h3><p>Partner with any division — web, AI, creative, marketing, commerce or education.</p><a class="btn small" href="#/partners">Become a partner</a></div>
     <div class="card fade"><h3>Affiliate Program</h3><p>Refer clients to the group and earn commission on approved work.</p><a class="btn small" href="#/affiliate">Join affiliate</a></div>
     <div class="card fade"><h3>Franchise</h3><p>Open a RONAQ division presence in your city under group standards.</p><a class="btn small" href="#/franchise">Apply for franchise</a></div>
-   </div></section>
+   </div></section>`}
    <section class="band-navy"><div class="wrap" style="text-align:center">
    <div class="kicker">Start a Conversation</div>
    <h2 class="sec">Tell us what you want to build</h2>
@@ -206,10 +212,52 @@ function render(){
      <a class="btn small ghost" href="#/contact">Ask about this →</a></div>`).join('')}</div>
     ${svcs.length?`<h2 class="sec" style="margin-top:2.6rem">Services &amp; packages</h2><div class="gold-rule"></div>
      <div class="grid">${svcs.map(svcCard).join('')}</div>`:''}
+    ${(()=>{const pf=db.portfolio.filter(x=>x.brand===b.id);return pf.length?
+     `<h2 class="sec" style="margin-top:2.6rem">${esc(b.name)} portfolio</h2><div class="gold-rule"></div>
+      <div class="grid">${pf.map(x=>`<div class="card fade"><h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p>
+      ${x.url?`<a class="btn small navy" href="${esc(x.url)}" target="_blank" rel="noopener">View live</a>`:''}</div>`).join('')}</div>`:'';})()}
+    <div class="band" style="margin-top:2.6rem;border-radius:14px"><div class="wrap" style="padding:1.8rem">
+     <div class="stats">
+      <div><b>${svcs.length}</b><span>Division services</span></div>
+      <div><b>${(b.services||[]).length}</b><span>Capability areas</span></div>
+      <div><b>${db.demoData.projects.filter(x=>x.brand===b.id).length}</b><span>Projects (demo)</span></div>
+      <div><b>${db.demoData.orders.filter(x=>x.brand===b.id).length}</b><span>Orders (demo)</span></div>
+     </div><p class="sub" style="text-align:center;margin:.8rem auto 0">Division performance <span class="demo-flag">Demo</span> — real analytics connect with the backend.</p></div></div>
+    <h2 class="sec" style="margin-top:2.6rem">Contact ${esc(b.name)}</h2><div class="gold-rule"></div>
+    <form class="form" data-kind="inquiry">
+     <input type="hidden" name="division" value="${esc(b.name)}">
+     <label>Your name</label><input name="name" required>
+     <label>WhatsApp number</label><input name="phone" required placeholder="03xx xxxxxxx">
+     <label>Subject</label><input name="subject" placeholder="What do you need from ${esc(b.name)}?">
+     <label>Message</label><textarea name="message"></textarea>
+     <p><button class="btn">Send inquiry to ${esc(b.name)}</button></p></form>
     <div class="note" style="margin-top:2rem">${esc(b.name)} is an independent division of <b>RONAQ COMPANY</b>, the parent corporation.
     ${b.id==='mart'?'It is the group’s only online shopping and e-commerce division.':'Shopping and e-commerce belong only to the RONAQ MART division.'}</div>
     </section>`;
   }
+ }
+ else if(route==='innovation'){
+  h=`${pageHero('Innovation','Innovation &amp; Technology','Shared technology, AI capability and digital infrastructure across the group.')}
+   <section class="wrap"><div class="grid">${(db.innovation||[]).map(x=>`<div class="card fade">
+    <h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p></div>`).join('')}</div>
+   <div class="note" style="margin-top:1.6rem">Technology is governed centrally by the parent company; each division applies it to its own market.</div></section>`;
+ }
+ else if(route==='team'){
+  h=`${pageHero('Our Team','Our Team','The people behind the six divisions.')}
+   <section class="wrap"><div class="empty"><h3>Team profiles coming soon</h3>
+   <p>Team members are added by the Super Admin with real names and roles. No people are invented.</p></div>
+   <h2 class="sec" style="margin-top:2.4rem">Departments</h2><div class="gold-rule"></div>
+   <div class="grid">${(db.departments||[]).map(d=>`<div class="card fade"><h3>${esc(d.name)}</h3>
+    <p>${d.division==='company'?'Group headquarters':esc(brand(d.division).name||d.division)}</p></div>`).join('')}</div></section>`;
+ }
+ else if(route==='opportunities'){
+  h=`${pageHero('Business Opportunities','Business Opportunities','Partner, affiliate and franchise routes into the RONAQ group.')}
+   <section class="wrap"><div class="grid">
+    <div class="card fade"><h3>Become a Partner</h3><p>Work with any division as a business partner.</p><a class="btn small" href="#/partners">Apply</a></div>
+    <div class="card fade"><h3>Affiliate Program</h3><p>Refer clients and earn commission on approved work.</p><a class="btn small" href="#/affiliate">Join</a></div>
+    <div class="card fade"><h3>Franchise</h3><p>Operate a division presence in your city.</p><a class="btn small" href="#/franchise">Apply</a></div>
+    <div class="card fade"><h3>Careers</h3><p>Join a division team — only genuine vacancies are listed.</p><a class="btn small" href="#/careers">View careers</a></div>
+   </div></section>`;
  }
  else if(route==='services'){
   h=`${pageHero('Services','Group Services','Professional services from five service divisions. Shopping is handled only by RONAQ MART.')}
@@ -300,7 +348,7 @@ function render(){
     <h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join('')}</section>`;
  }
  else if(route==='contact'){
-  h=formPage('Contact & Inquiry','One inquiry reaches the whole group — we route it to the right division. WhatsApp: +92 337 2856143.',
+  h=formPage('Contact Headquarters','One inquiry reaches the whole group — we route it to the right division. WhatsApp: +92 337 2856143.',
    `<label>Division</label><select name="division"><option>Not sure — route for me</option>
     ${brands.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select>
     <label>Subject</label><input name="subject" placeholder="Website, logo, course, partnership…">`,'inquiry');
