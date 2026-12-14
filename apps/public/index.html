@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RONAQ COMPANY — Web, AI, Creative, Marketing, Mart & Academy</title>
+<meta name="description" content="RONAQ COMPANY: six independent brands — RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.">
+<link rel="stylesheet" href="shared/ronaq.css">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="shared/ronaq-data.js"></script></head>
+<body>
+<div class="topbar">RONAQ COMPANY &nbsp;•&nbsp; <b>Six brands, one ecosystem</b> &nbsp;•&nbsp; WhatsApp +92 337 2856143</div>
+<header><div class="nav">
+<a class="logo" href="#/home"><span class="logo-mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+<button class="iconbtn burger" id="burger">☰</button>
+<nav class="navlinks" id="navlinks"></nav>
+<button class="iconbtn" id="themeBtn" title="Light / dark mode">🌙</button>
+<a class="btn small gold" href="#/client">Client Login</a>
+</div></header>
+<main id="app"></main>
+<footer><div class="wrap">
+<div><h4>RONAQ COMPANY</h4><p id="footTag"></p><p>WhatsApp: +92 337 2856143</p></div>
+<div><h4>Brands</h4><span id="footBrands"></span></div>
+<div><h4>Company</h4><a href="#/about">About</a><a href="#/careers">Careers</a><a href="#/partners">Partners</a><a href="#/affiliate">Affiliate</a><a href="#/franchise">Franchise</a></div>
+<div><h4>Help</h4><a href="#/support">Support</a><a href="#/faq">FAQ</a><a href="#/contact">Contact</a><a href="#/pricing">Pricing</a></div>
+</div><div class="wrap" style="margin-top:1.6rem;font-size:.85rem">© RONAQ COMPANY. Demo-mode website — content is managed from the Admin Dashboard.</div></footer>
+<a class="wa-float" href="https://wa.me/923372856143" target="_blank" rel="noopener">💬 WhatsApp</a>
+<div class="toast" id="toast"></div>
+<script>
+let db=RonaqDB.load();
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PAGES=[['home','Home'],['about','About'],['brands','Brands'],['services','Services'],['products','Products'],
+['pricing','Pricing'],['portfolio','Portfolio'],['academy','Academy'],['partners','Partners'],['affiliate','Affiliate'],
+['franchise','Franchise'],['careers','Careers'],['support','Support'],['faq','FAQ'],['contact','Contact']];
+$('#navlinks').innerHTML=PAGES.map(p=>`<a href="#/${p[0]}" data-p="${p[0]}">${p[1]}</a>`).join('');
+$('#burger').onclick=()=>$('#navlinks').classList.toggle('open');
+const theme=localStorage.getItem('ronaq_theme')||'light';
+document.documentElement.dataset.theme=theme;
+$('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3400);}
+const brandCard=b=>`<div class="card"><div class="ic">${b.icon}</div><span class="tag">${esc(b.category)}</span>
+ <h3>${esc(b.name)}</h3><p>${esc(b.desc)}</p>
+ <p>${(b.services||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join(' ')}</p>
+ ${b.url?`<a class="btn small" href="${esc(b.url)}" target="_blank" rel="noopener">Visit brand →</a>`
+        :`<a class="btn small ghost" href="#/services">Explore services</a>`}</div>`;
+const formPage=(title,sub,fields,kind)=>`<section class="wrap"><h2 class="sec">${title}</h2><p class="sub">${sub}</p>
+ <form class="form" data-kind="${kind}">${fields}
+ <label>Your name</label><input name="name" required>
+ <label>WhatsApp number</label><input name="phone" required placeholder="03xx xxxxxxx">
+ <label>Message</label><textarea name="message"></textarea>
+ <p><button class="btn">Submit</button></p>
+ <p class="sub">Submitting saves your request in this demo and opens WhatsApp so you can also send it directly.</p></form></section>`;
+function render(){
+ db=RonaqDB.load();
+ const route=(location.hash.replace('#/','')||'home').split('?')[0];
+ document.querySelectorAll('#navlinks a').forEach(a=>a.classList.toggle('on',a.dataset.p===route));
+ $('#navlinks').classList.remove('open');
+ $('#footTag').textContent=db.settings.tagline;
+ $('#footBrands').innerHTML=db.brands.filter(b=>b.active).map(b=>`<a href="#/brands">${esc(b.name)}</a>`).join('');
+ const brands=db.brands.filter(b=>b.active);
+ let h='';
+ if(route==='home'){
+  h=`<section class="hero"><div class="kicker">RONAQ COMPANY</div><h1>${esc(db.settings.heroTitle)}</h1>
+   <p>${esc(db.settings.heroText)}</p><div class="row"><a class="btn gold" href="#/brands">Explore the six brands</a>
+   <a class="btn ghost" style="color:#fff;border-color:#5b6fa8" href="#/contact">Contact us</a></div></section>
+   <section class="wrap"><h2 class="sec">Our six brands</h2><p class="sub">Each brand runs independently and is managed from one central Super Admin panel.</p>
+   <div class="grid">${brands.map(brandCard).join('')}</div></section>
+   <section class="wrap"><h2 class="sec">Why RONAQ</h2><div class="grid">
+   ${[['🏆','Premium quality','Luxury design and professional delivery on every project.'],
+      ['🔒','Secure by design','Role-based access and protected dashboards for every user type.'],
+      ['📈','Built to scale','Free-first today, ready for Supabase + Vercel production growth.'],
+      ['💬','WhatsApp-first support','Real humans on +92 337 2856143, no fake promises.']]
+      .map(x=>`<div class="card"><div class="ic">${x[0]}</div><h3>${x[1]}</h3><p>${x[2]}</p></div>`).join('')}
+   </div></section>`;
+ }else if(route==='about'){
+  h=`<section class="wrap"><h2 class="sec">About RONAQ COMPANY</h2><p class="sub">${esc(db.pages.about)}</p>
+   <div class="grid">${brands.map(brandCard).join('')}</div>
+   <h2 class="sec" style="margin-top:2rem">Founder & CEO</h2><div class="empty">${esc(db.pages.founder)}</div></section>`;
+ }else if(route==='brands'){
+  h=`<section class="wrap"><h2 class="sec">Our Brands</h2><p class="sub">Six independent businesses, one company.</p>
+   <div class="grid">${brands.map(brandCard).join('')}</div></section>`;
+ }else if(route==='services'||route==='academy'){
+  const list=db.services.filter(s=>route==='services'||s.brand==='academy');
+  h=`<section class="wrap"><h2 class="sec">${route==='academy'?'RONAQ ACADEMY':'Services'}</h2>
+   <p class="sub">${route==='academy'?'Practical digital-skills courses. Fees are confirmed on WhatsApp — no invented prices.':'Services across all six brands. Prices are confirmed on WhatsApp before any payment.'}</p>
+   <div class="grid">${list.map(s=>{const b=db.brands.find(x=>x.id===s.brand)||{};
+    return `<div class="card"><span class="tag">${esc(b.name||s.brand)}</span><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p>
+    <p class="price">${s.price?'Rs '+esc(s.price):'Ask on WhatsApp'}</p>
+    <a class="btn small" href="https://wa.me/923372856143" target="_blank" rel="noopener">Order on WhatsApp</a></div>`}).join('')||'<div class="empty">No services yet.</div>'}</div></section>`;
+ }else if(route==='products'){
+  h=`<section class="wrap"><h2 class="sec">Products</h2><p class="sub">Live catalogues from our brands.</p>
+   <div class="grid">${db.products.map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>
+   ${p.url?`<a class="btn small" href="${esc(p.url)}" target="_blank" rel="noopener">Open catalogue →</a>`:''}</div>`).join('')}</div></section>`;
+ }else if(route==='pricing'){
+  h=`<section class="wrap"><h2 class="sec">Pricing</h2><p class="sub">Final prices are confirmed on WhatsApp for your exact scope — we do not invent numbers.</p>
+   <div class="grid">${db.pricing.map(p=>`<div class="card ${p.featured?'feat':''}">${p.featured?'<span class="tag">POPULAR</span>':''}
+   <h3>${esc(p.name)}</h3><p class="price">${p.price?'Rs '+esc(p.price):'Custom'}</p><p>per ${esc(p.period)}</p>
+   <ul class="tick">${p.features.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+   <a class="btn small gold" href="https://wa.me/923372856143" target="_blank" rel="noopener">Get a quote</a></div>`).join('')}</div></section>`;
+ }else if(route==='portfolio'){
+  h=`<section class="wrap"><h2 class="sec">Portfolio</h2><p class="sub">Real, live work only.</p>
+   <div class="grid">${db.portfolio.map(p=>`<div class="card"><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
+   ${p.url?`<a class="btn small" href="${esc(p.url)}" target="_blank" rel="noopener">View live →</a>`:''}</div>`).join('')}</div></section>`;
+ }else if(route==='careers'){
+  h=`<section class="wrap"><h2 class="sec">Careers</h2>
+   ${db.jobs.length?`<div class="grid">${db.jobs.map(j=>`<div class="card"><h3>${esc(j.title)}</h3><p>${esc(j.desc)}</p></div>`).join('')}</div>`
+   :'<div class="empty">No open positions right now. Genuine vacancies published by the Super Admin will appear here — we never post fake jobs.</div>'}
+   </section>`+formPage('Apply / register interest','Tell us your skill and we will contact you when a matching role opens.','','applications');
+ }else if(route==='partners'){h=formPage('Become a Partner','Business partnerships and investment inquiries. Terms are discussed directly — no invented returns or guarantees.','<label>Partnership type</label><select name="type"><option>Business partner</option><option>Investor</option><option>Reseller</option></select>','partners');
+ }else if(route==='affiliate'){h=formPage('Affiliate Program','Earn commission by referring customers to RONAQ brands. Commission rates are confirmed by the Super Admin.','','affiliates');
+ }else if(route==='franchise'){h=formPage('Franchise','Open a RONAQ brand in your city. Tell us your city and budget range.','<label>City</label><input name="city">','franchises');
+ }else if(route==='support'){h=formPage('Help & Support','Open a support ticket, or message us directly on WhatsApp +92 337 2856143.','<label>Category</label><select name="type"><option>Order</option><option>Service</option><option>Payment</option><option>Other</option></select>','tickets');
+ }else if(route==='contact'){h=formPage('Contact Us','WhatsApp +92 337 2856143 — fastest reply.','','tickets');
+ }else if(route==='faq'){
+  h=`<section class="wrap"><h2 class="sec">Frequently Asked Questions</h2>
+   ${db.faq.map(f=>`<div class="card" style="margin-top:1rem"><h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join('')}</section>`;
+ }else if(route==='client'){
+  const u=JSON.parse(localStorage.getItem('ronaq_client')||'null');
+  if(!u){h=`<section class="wrap"><h2 class="sec">Client Login</h2><p class="sub">Demo mode: any email + 6-character password opens the demo client dashboard on this device. Real accounts arrive with Supabase Auth.</p>
+   <form class="form" id="loginForm"><label>Email</label><input name="email" type="email" required>
+   <label>Password</label><input name="password" type="password" minlength="6" required>
+   <p><button class="btn">Login</button></p></form></section>`;}
+  else{const d=db.demoData;
+   h=`<section class="wrap"><div class="rowflex"><h2 class="sec">Client Dashboard</h2><span class="pill demo">DEMO DATA</span>
+    <button class="btn small ghost" id="logout">Logout</button></div>
+    <p class="sub">Signed in as ${esc(u.email)} (demo session, this device only).</p>
+    <div class="stats">
+     <div class="stat"><b>${d.orders.length}</b><span>Orders</span></div>
+     <div class="stat"><b>${d.projects.length}</b><span>Projects</span></div>
+     <div class="stat"><b>${d.tickets.length}</b><span>Support tickets</span></div>
+     <div class="stat"><b>${d.notifications.filter(n=>!n.read).length}</b><span>Notifications</span></div></div>
+    <h3>Projects & progress</h3>${d.projects.map(p=>`<div class="card"><b>${esc(p.name)}</b> <span class="pill warn">${esc(p.status)}</span>
+     <div class="progress" style="margin-top:.6rem"><i style="width:${p.progress}%"></i></div><p>${p.progress}% complete</p></div>`).join('')}
+    <h3 style="margin-top:1.6rem">Orders</h3><table><tr><th>Order</th><th>Brand</th><th>Total</th><th>Status</th></tr>
+    ${d.orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(o.brand)}</td><td>${o.total?'Rs '+o.total:'—'}</td><td><span class="pill">${esc(o.status)}</span></td></tr>`).join('')}</table>
+    <h3 style="margin-top:1.6rem">Payment history</h3><table><tr><th>Reference</th><th>Method</th><th>Status</th></tr>
+    ${d.payments.map(p=>`<tr><td>${esc(p.ref)}</td><td>${esc(p.method)}</td><td><span class="pill demo">${esc(p.status)}</span></td></tr>`).join('')}</table>
+    <h3 style="margin-top:1.6rem">Notifications</h3>${d.notifications.map(n=>`<div class="card">${esc(n.text)}</div>`).join('')}
+    </section>`;}
+ }else{h=`<section class="wrap"><div class="empty">Page not found. <a href="#/home"><b>Go home</b></a></div></section>`;}
+ $('#app').innerHTML=h;window.scrollTo(0,0);
+ document.querySelectorAll('form[data-kind]').forEach(f=>f.onsubmit=e=>{e.preventDefault();
+  const fd=new FormData(f),kind=f.dataset.kind;
+  const rec={id:Date.now(),name:fd.get('name'),phone:fd.get('phone'),message:fd.get('message'),
+   type:fd.get('type')||'',city:fd.get('city')||'',status:'New',at:new Date().toISOString()};
+  if(kind==='tickets')db.demoData.tickets.unshift(rec);
+  else if(kind==='applications')db.demoData.applications.unshift(rec);
+  else db.demoData[kind].unshift(rec);
+  RonaqDB.log(db,'New '+kind.slice(0,-1)+' request from '+rec.name);RonaqDB.save(db);
+  toast('Request saved. Opening WhatsApp…');
+  setTimeout(()=>window.open('https://wa.me/923372856143','_blank'),600);f.reset();});
+ const lf=$('#loginForm');if(lf)lf.onsubmit=e=>{e.preventDefault();
+  localStorage.setItem('ronaq_client',JSON.stringify({email:new FormData(lf).get('email')}));render();};
+ const lo=$('#logout');if(lo)lo.onclick=()=>{localStorage.removeItem('ronaq_client');render();};
+}
+addEventListener('hashchange',render);render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

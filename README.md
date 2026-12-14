@@ -1,23 +1,52 @@
-# RONAQ COMPANY
+# RONAQ COMPANY — Enterprise Digital Business Ecosystem
 
-Premium multi-business company platform (Phase 1 + dashboard breadth, demo-mode backend).
+Two separate deployable apps, one shared backend design. English only.
+Design: dark navy / red / gold / white, light + dark mode, mobile-first, PWA.
 
-- `index.html` — public website: Home, About, Businesses, Brands, Services, Future Projects,
-  News, Contact, Founder & CEO (blank placeholders), Investors, Careers (no fake jobs),
-  Reviews (no fake reviews), Help, Marketplace, and draft legal pages. English only,
-  red/white/black, light + dark mode, responsive, PWA.
-- `admin.html` — Super Admin / Customer / Vendor / Affiliate dashboards.
-  DEMO MODE: sessions and form submissions are saved only in the browser (localStorage)
-  until Supabase Auth + database are connected (Phase 2). No fake sales/orders/earnings.
-- Brands: Ronaq Deals (ronaq-deals.vercel.app), Ronaq Digital (ronaq-digital.vercel.app),
-  Ronaq Agency (link to be added). WhatsApp +92 337 2856143.
+## Apps
+| App | Code | Target URL | Fallback (live today) |
+|---|---|---|---|
+| Public Website | `apps/public/` (also repo root) | https://ronaq-company.vercel.app | https://imranyaseen1122.github.io/ronaq-company/ |
+| Private Admin Dashboard | `apps/admin/` (also `admin-app/`) | https://ronaq-company-admin.vercel.app | https://imranyaseen1122.github.io/ronaq-company/admin-app/ |
 
-## Deploy (free)
-Import this repo in Vercel (Hobby, no card), project name `ronaqcompany`
--> https://ronaqcompany.vercel.app. No build command; static site.
+Six independent brands, managed from one Super Admin panel:
+RONAQ WEB · RONAQ AI · RONAQ CREATIVE · RONAQ MARKETING · RONAQ MART · RONAQ ACADEMY.
 
-## Needed from owner for Phase 2+
-1. Set the real Super Admin password himself (secure card) — never invented.
-2. Supabase project (free) for auth, database, storage, row-level security.
-3. JazzCash/Easypaisa merchant accounts + official API credentials for real payments
-   (until then manual payment mode only; nothing is simulated as paid).
+Public pages: Home, About, Brands, Services, Products, Pricing, Portfolio, Contact,
+Careers, Partners, Affiliate, Franchise, Academy, Support, FAQ + Client Dashboard
+(profile session, orders, projects/progress, payment history, tickets, notifications).
+
+Super Admin: analytics, brands, page builder/content, services, pricing, products,
+inventory, orders, customers, projects, payments, staff, roles, partners, affiliate,
+franchise, careers, tickets, notifications, SEO, reports, settings, activity logs.
+
+## Demo mode (current, clearly labelled on both apps)
+- Data layer: browser `localStorage` (`shared/ronaq-data.js`). Forms really submit;
+  admin edits reflect on the public site on the same origin/device immediately.
+- Auth is demo-only (any email + 6-char password, this device only).
+- Demo records are labelled DEMO. No fake history, founder, reviews, jobs or sales.
+- Payments: manual only (COD / JazzCash / Easypaisa). Nothing simulated as paid.
+
+## Production backend (code included, needs owner setup)
+`backend/supabase/migrations/001_schema.sql` (normalized tables),
+`002_rls.sql` (Row Level Security: public catalogue read, clients own-rows only,
+super_admin full), `backend/supabase/seed.sql` (six brands).
+Next.js/TypeScript migration path: move `apps/*` into Next.js app-router projects,
+replace `RonaqDB` localStorage calls with Supabase client queries (same table names),
+server actions for writes, Supabase Auth for login/password-reset/optional 2FA.
+The static apps are the complete working UI for that migration — no redesign needed.
+
+### Owner setup steps (free tier)
+1. Create free Supabase project; run 001, 002, seed.sql in SQL Editor.
+2. Sign up with his own email + password (he sets it — never invented), then run the
+   promote-to-super_admin line at the bottom of seed.sql with his email.
+3. Vercel: import this repo twice —
+   project `ronaq-company` (root `apps/public`) and `ronaq-company-admin` (root `apps/admin`).
+4. Env vars (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` (safe in frontend with RLS),
+   `SUPABASE_SERVICE_ROLE_KEY` (server only — NEVER in frontend).
+5. Real payments only after JazzCash/Easypaisa merchant approval + official API keys.
+
+## Free-tier limits (honest)
+Vercel Hobby + Supabase Free: limited bandwidth/database/storage, projects may pause
+when idle, no SLA. Fine for launch; upgrade when traffic/revenue justifies it.
