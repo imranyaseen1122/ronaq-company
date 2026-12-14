@@ -14,7 +14,10 @@ const SECTIONS=[['dashboard','📊 Analytics'],['brands','🏢 Brands'],['conten
 ['staff','🧑‍💼 Staff'],['roles','🔐 Roles'],['partners','🤝 Partners'],['affiliate','🔗 Affiliate'],
 ['franchise','🏪 Franchise'],['careers','🎓 Careers'],['tickets','🎫 Support Tickets'],
 ['notifications','🔔 Notifications'],['seo','🔎 SEO'],['reports','📈 Reports'],['settings','⚙️ Settings'],
-['profile','👤 Admin Profile / Security'],['activity','📜 Activity Logs']];
+['media','🖼️ Media Manager'],['variants','🧬 Variants'],['cod','💵 COD Orders'],
+['tasks','✅ Projects / Tasks'],['commissions','💸 Commissions'],['academy','🎓 Academy Courses / Students'],
+['coupons','🎟️ Coupons'],['backup','💾 Backup / Export'],
+['profile','👤 Admin Profile / Security'],['activity','📜 Audit Logs']];
 function loginView(){
  $('#root').innerHTML=`<section class="wrap" style="max-width:520px;margin-top:6vh">
  <div style="text-align:center"><span class="logo-mark" style="display:inline-grid">R</span>
@@ -114,8 +117,9 @@ function section(route){
   <button class="btn small ghost" id="pwBtn">Change password</button>
   <button class="btn small ghost" id="tfaBtn">Enable 2FA</button></div>`;}
  if(route==='roles')return `<h2 class="sec">Roles & Permissions</h2>`+
-  table(['Role','Access'],[['super_admin','Everything'],['brand_manager','Own brand only'],['staff','Assigned modules'],
-  ['client','Own orders/projects/tickets'],['affiliate','Own referrals'],['partner','Own partnership']]
+  table(['Role','Access'],[['Super Admin','Everything'],['Brand Admin','Own brand only'],['Manager','Assigned brands/modules'],
+  ['Staff','Assigned tasks'],['Support Agent','Tickets'],['Partner','Own partnership'],['Affiliate','Own referrals'],
+  ['Customer','Own orders/projects/tickets'],['Student','Own courses/progress']]
   .map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`))+
   '<p class="sub">Enforced in production by Supabase Row Level Security (see backend migrations).</p>';
  const reqMap={partners:'partners',affiliate:'affiliates',franchise:'franchises',careers:'applications',tickets:'tickets'};
@@ -144,7 +148,46 @@ function section(route){
   <p><button class="btn">Save settings</button></p></form>
   <div class="card" style="margin-top:1rem"><h3>Danger zone</h3>
   <button class="btn small ghost" id="resetBtn">Reset demo data</button></div>`;
- if(route==='activity')return `<h2 class="sec">Activity Logs</h2>`+
+ if(route==='media')return `<h2 class="sec">Media Manager</h2>
+  <p class="sub">Demo: images preview on this device. Production: Supabase Storage bucket with RLS.</p>
+  <form class="form" id="mediaForm"><label>Upload image</label><input type="file" name="file" accept="image/*">
+  <p><button class="btn small">Add to library</button></p></form>
+  <div class="grid">${(db.media||[]).map(m=>`<div class="card"><img src="${m.data}" style="width:100%;border-radius:10px"><p>${esc(m.name)}</p></div>`).join('')||'<div class="empty">No media yet.</div>'}</div>`;
+ if(route==='variants')return `<h2 class="sec">Product Variants</h2>`+
+  table(['Product','Variants'],db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${(p.variants||[]).map(v=>`<span class="tag">${esc(v)}</span>`).join(' ')||'—'}</td></tr>`))+
+  `<form class="form" id="variantForm" style="margin-top:1rem"><h3>Add variant</h3>
+   <label>Product</label><select name="pid">${db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+   <label>Variant name</label><input name="variant" required><p><button class="btn small">Add variant</button></p></form>`;
+ if(route==='cod')return `<h2 class="sec">COD Orders <span class="pill demo">DEMO</span></h2>
+  <p class="sub">Cash on Delivery orders needing confirmation / collection.</p>`+
+  table(['Order','Customer','Total','Status'],d.orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(o.customer)}</td><td>${o.total?'Rs '+o.total:'—'}</td><td><span class="pill warn">${esc(o.status)}</span></td></tr>`));
+ if(route==='tasks')return `<h2 class="sec">Projects / Tasks</h2>`+
+  table(['Task','Project','Assignee','Status'],(db.tasks||[]).map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.project)}</td><td>${esc(t.assignee)}</td><td><span class="pill warn">${esc(t.status)}</span></td></tr>`))+
+  `<form class="form" id="taskForm" style="margin-top:1rem"><h3>Add task</h3>
+   <label>Title</label><input name="title" required><label>Project</label><input name="project">
+   <label>Assignee</label><input name="assignee"><p><button class="btn small">Add task</button></p></form>`;
+ if(route==='commissions')return `<h2 class="sec">Commissions</h2>
+  <p class="sub">Partner/affiliate commissions. Payouts are manual and only marked paid after real transfer confirmation.</p>`+
+  table(['Partner','Rate','Amount','Status'],(db.commissions||[]).map(c=>`<tr><td>${esc(c.partner)}</td><td>${esc(c.rate)}</td><td>Rs ${c.amount}</td><td><span class="pill demo">${esc(c.status)}</span></td></tr>`));
+ if(route==='academy')return `<h2 class="sec">Academy — Courses / Students</h2>
+  <h3>Courses</h3>`+table(['Course','Lessons','Price'],(db.courses||[]).map(c=>`<tr><td>${esc(c.name)}</td><td>${c.lessons}</td><td>${c.price?'Rs '+c.price:'Ask on WhatsApp'}</td></tr>`))+
+  `<form class="form" id="courseForm" style="margin-top:1rem"><h3>Add course</h3>
+   <label>Name</label><input name="name" required><label>Lessons</label><input name="lessons" type="number" value="10">
+   <p><button class="btn small">Add course</button></p></form>
+   <h3 style="margin-top:1.6rem">Students & progress</h3>`+
+  (db.students||[]).map(st=>`<div class="card"><b>${esc(st.name)}</b> — ${esc(st.course)}
+   <div class="progress" style="margin-top:.6rem"><i style="width:${st.progress}%"></i></div><p>${st.progress}%</p></div>`).join('');
+ if(route==='coupons')return `<h2 class="sec">Coupons</h2>`+
+  table(['Code','Discount','Active'],(db.coupons||[]).map(c=>`<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.discount)}</td><td>${c.active?'Yes':'No'}</td></tr>`))+
+  `<form class="form" id="couponForm" style="margin-top:1rem"><h3>Add coupon</h3>
+   <label>Code</label><input name="code" required><label>Discount</label><input name="discount" required placeholder="10%">
+   <p><button class="btn small">Add coupon</button></p></form>`;
+ if(route==='backup')return `<h2 class="sec">Backup / Export</h2>
+  <div class="card"><p>Demo data export downloads everything saved on this device as JSON.
+  Production: Supabase automated backups (paid tier) or scheduled pg_dump; restore tested before launch.</p>
+  <p><button class="btn gold" id="exportBtn2">Export all data (JSON)</button></p>
+  <label>Import JSON backup</label><input type="file" id="importFile" accept="application/json"></div>`;
+ if(route==='activity')return `<h2 class="sec">Audit Logs</h2>`+
   table(['Time','Event'],db.activity.map(a=>`<tr><td>${esc(new Date(a.at).toLocaleString())}</td><td>${esc(a.text)}</td></tr>`));
  return '<div class="empty">Section not found.</div>';
 }
@@ -188,6 +231,28 @@ function render(){
  const ex=$('#exportBtn');if(ex)ex.onclick=()=>{
   const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db,null,2));
   a.download='ronaq-company-demo-data.json';a.click();};
+ const mf=$('#mediaForm');if(mf)mf.onsubmit=e=>{e.preventDefault();const f=new FormData(mf).get('file');
+  if(!f||!f.size)return toast('Choose an image first.');
+  const r=new FileReader();r.onload=()=>{db.media=db.media||[];db.media.unshift({name:f.name,data:r.result});
+   RonaqDB.save(db);toast('Media added.');render();};r.readAsDataURL(f);};
+ const vf=$('#variantForm');if(vf)vf.onsubmit=e=>{e.preventDefault();const fd=new FormData(vf);
+  const p=db.products.find(x=>x.id==fd.get('pid'));p.variants=p.variants||[];p.variants.push(fd.get('variant'));
+  save('Variant added.');render();};
+ const tkf=$('#taskForm');if(tkf)tkf.onsubmit=e=>{e.preventDefault();const fd=new FormData(tkf);
+  db.tasks=db.tasks||[];db.tasks.unshift({id:Date.now(),title:fd.get('title'),project:fd.get('project'),assignee:fd.get('assignee'),status:'Open'});
+  save('Task added.');render();};
+ const crf=$('#courseForm');if(crf)crf.onsubmit=e=>{e.preventDefault();const fd=new FormData(crf);
+  db.courses=db.courses||[];db.courses.unshift({id:Date.now(),name:fd.get('name'),lessons:+fd.get('lessons'),brand:'academy',price:''});
+  save('Course added.');render();};
+ const cpf=$('#couponForm');if(cpf)cpf.onsubmit=e=>{e.preventDefault();const fd=new FormData(cpf);
+  db.coupons=db.coupons||[];db.coupons.unshift({id:Date.now(),code:fd.get('code').toUpperCase(),discount:fd.get('discount'),active:true});
+  save('Coupon added.');render();};
+ const ex2=$('#exportBtn2');if(ex2)ex2.onclick=()=>{
+  const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db,null,2));
+  a.download='ronaq-company-backup.json';a.click();};
+ const imp=$('#importFile');if(imp)imp.onchange=()=>{const f=imp.files[0];if(!f)return;
+  f.text().then(t=>{try{db=JSON.parse(t);RonaqDB.save(db);toast('Backup imported.');render();}
+  catch(err){toast('Invalid backup file.');}});};
  const stf=$('#staffForm');if(stf)stf.onsubmit=e=>{e.preventDefault();const fd=new FormData(stf);
   db.demoData.staff.push({id:Date.now(),name:fd.get('name'),role:fd.get('role')});
   RonaqDB.log(db,'Team member added: '+fd.get('name'));save('Team member added.');render();};
