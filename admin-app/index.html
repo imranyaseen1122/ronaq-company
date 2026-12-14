@@ -14,7 +14,7 @@ const SECTIONS=[['dashboard','📊 Analytics'],['brands','🏢 Brands'],['conten
 ['staff','🧑‍💼 Staff'],['roles','🔐 Roles'],['partners','🤝 Partners'],['affiliate','🔗 Affiliate'],
 ['franchise','🏪 Franchise'],['careers','🎓 Careers'],['tickets','🎫 Support Tickets'],
 ['notifications','🔔 Notifications'],['seo','🔎 SEO'],['reports','📈 Reports'],['settings','⚙️ Settings'],
-['activity','📜 Activity Logs']];
+['profile','👤 Admin Profile / Security'],['activity','📜 Activity Logs']];
 function loginView(){
  $('#root').innerHTML=`<section class="wrap" style="max-width:520px;margin-top:6vh">
  <div style="text-align:center"><span class="logo-mark" style="display:inline-grid">R</span>
@@ -95,7 +95,24 @@ function section(route){
    <div class="progress" style="margin-top:.6rem"><i style="width:${p.progress}%"></i></div><p>${p.progress}% — ${esc(p.client)}</p></div>`).join('');
  if(route==='payments')return `<h2 class="sec">Payments</h2><p class="sub">Manual mode only (COD / JazzCash / Easypaisa). Real gateways activate with official merchant credentials — nothing is simulated as paid.</p>`+
   table(['Reference','Method','Amount','Status'],d.payments.map(p=>`<tr><td>${esc(p.ref)}</td><td>${esc(p.method)}</td><td>${p.amount?'Rs '+p.amount:'—'}</td><td><span class="pill demo">${esc(p.status)}</span></td></tr>`));
- if(route==='staff')return `<h2 class="sec">Staff</h2>`+table(['Name','Role'],d.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td></tr>`));
+ if(route==='staff')return `<h2 class="sec">Team / Staff</h2>
+  <p class="sub">Team members are added here; in production each gets a Supabase Auth account with a role and optional brand scope.</p>`+
+  table(['Name','Role'],d.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td></tr>`))+
+  `<form class="form" id="staffForm" style="margin-top:1rem"><h3>Add team member (demo)</h3>
+   <label>Name</label><input name="name" required>
+   <label>Role</label><select name="role"><option>brand_manager</option><option>staff</option><option>super_admin</option></select>
+   <p><button class="btn small">Add member</button></p></form>`;
+ if(route==='profile'){const u=JSON.parse(localStorage.getItem('ronaq_admin')||'{}');
+  return `<h2 class="sec">Admin Profile / Security</h2>
+  <div class="card"><p><b>Email:</b> ${esc(u.email||'')}</p><p><b>Role:</b> ${esc(u.role||'super_admin')}</p>
+  <p><span class="pill demo">DEMO SESSION</span> This login exists only on this device.</p></div>
+  <div class="card" style="margin-top:1rem"><h3>Production security (Supabase)</h3>
+  <ul class="tick"><li>Real email + password via Supabase Auth — owner sets his own password, never invented.</li>
+  <li>Password reset by email; optional two-factor authentication (TOTP).</li>
+  <li>Row Level Security on every table; service-role key server-side only.</li>
+  <li>Activity logs record admin actions.</li></ul>
+  <button class="btn small ghost" id="pwBtn">Change password</button>
+  <button class="btn small ghost" id="tfaBtn">Enable 2FA</button></div>`;}
  if(route==='roles')return `<h2 class="sec">Roles & Permissions</h2>`+
   table(['Role','Access'],[['super_admin','Everything'],['brand_manager','Own brand only'],['staff','Assigned modules'],
   ['client','Own orders/projects/tickets'],['affiliate','Own referrals'],['partner','Own partnership']]
@@ -171,6 +188,11 @@ function render(){
  const ex=$('#exportBtn');if(ex)ex.onclick=()=>{
   const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db,null,2));
   a.download='ronaq-company-demo-data.json';a.click();};
+ const stf=$('#staffForm');if(stf)stf.onsubmit=e=>{e.preventDefault();const fd=new FormData(stf);
+  db.demoData.staff.push({id:Date.now(),name:fd.get('name'),role:fd.get('role')});
+  RonaqDB.log(db,'Team member added: '+fd.get('name'));save('Team member added.');render();};
+ const pw=$('#pwBtn');if(pw)pw.onclick=()=>toast('Password change activates with Supabase Auth — owner sets his own password.');
+ const tfa=$('#tfaBtn');if(tfa)tfa.onclick=()=>toast('2FA activates with Supabase Auth in production.');
  const rs=$('#resetBtn');if(rs)rs.onclick=()=>{if(confirm('Reset all demo data?')){RonaqDB.reset();render();toast('Demo data reset.');}};
 }
 addEventListener('hashchange',render);render();

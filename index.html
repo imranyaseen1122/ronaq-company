@@ -63,13 +63,56 @@ function render(){
    <a class="btn ghost" style="color:#fff;border-color:#5b6fa8" href="#/contact">Contact us</a></div></section>
    <section class="wrap"><h2 class="sec">Our six brands</h2><p class="sub">Each brand runs independently and is managed from one central Super Admin panel.</p>
    <div class="grid">${brands.map(brandCard).join('')}</div></section>
+   <section class="wrap"><div class="sec-head"><div><h2 class="sec">Services overview</h2>
+   <p class="sub">One team for web, AI, design, marketing, shopping and learning.</p></div>
+   <a class="btn small ghost" href="#/services">All services →</a></div>
+   <div class="grid">${db.services.slice(0,4).map(s=>{const b=db.brands.find(x=>x.id===s.brand)||{};
+    return `<div class="card"><span class="tag">${esc(b.name||'')}</span><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p>
+    <a class="btn small" href="https://wa.me/923372856143" target="_blank" rel="noopener">Ask on WhatsApp</a></div>`}).join('')}</div></section>
+   <section class="wrap"><div class="sec-head"><div><h2 class="sec">Featured products</h2>
+   <p class="sub">Live catalogues from RONAQ MART and RONAQ CREATIVE.</p></div>
+   <a class="btn small ghost" href="#/products">All products →</a></div>
+   <div class="grid">${db.products.map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p>
+   ${p.url?`<a class="btn small gold" href="${esc(p.url)}" target="_blank" rel="noopener">Shop now →</a>`:''}</div>`).join('')}</div></section>
+   <section class="wrap"><div class="sec-head"><div><h2 class="sec">Portfolio</h2>
+   <p class="sub">Real, live work — open it and check.</p></div>
+   <a class="btn small ghost" href="#/portfolio">Full portfolio →</a></div>
+   <div class="grid">${db.portfolio.map(p=>`<div class="card"><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
+   ${p.url?`<a class="btn small" href="${esc(p.url)}" target="_blank" rel="noopener">View live →</a>`:''}</div>`).join('')}</div></section>
+   <section class="wrap"><h2 class="sec">Business statistics <span class="pill demo">DEMO</span></h2>
+   <p class="sub">Demo figures for design preview — real numbers appear here once Supabase analytics is connected. We never present demo numbers as real.</p>
+   <div class="stats">
+    <div class="stat"><b>6</b><span>Independent brands (real)</span></div>
+    <div class="stat"><b>76</b><span>Products on RONAQ MART (real)</span></div>
+    <div class="stat"><b>16</b><span>Services on RONAQ CREATIVE (real)</span></div>
+    <div class="stat"><b>Demo</b><span>Customers / orders — after launch</span></div></div></section>
+   <section class="wrap"><h2 class="sec">Partners</h2>
+   <p class="sub">Partner, affiliate and franchise programs are open for applications.</p>
+   <div class="grid">
+    <div class="card"><div class="ic">🤝</div><h3>Business Partners</h3><p>Grow with RONAQ brands in your market.</p><a class="btn small" href="#/partners">Become a partner</a></div>
+    <div class="card"><div class="ic">🔗</div><h3>Affiliates</h3><p>Refer customers and earn commission.</p><a class="btn small" href="#/affiliate">Join affiliate program</a></div>
+    <div class="card"><div class="ic">🏪</div><h3>Franchise</h3><p>Open a RONAQ brand in your city.</p><a class="btn small" href="#/franchise">Apply for franchise</a></div>
+   </div></section>
+   <section class="wrap"><h2 class="sec">Testimonials <span class="pill demo">DEMO</span></h2>
+   <p class="sub">Demo layout only — genuine approved customer reviews will replace these. No fake reviews are presented as real.</p>
+   <div class="grid">
+    ${[['Demo Customer','RONAQ MART','Demo review text — real approved reviews will appear here.'],
+       ['Demo Client','RONAQ CREATIVE','Demo review text — real approved reviews will appear here.'],
+       ['Demo Student','RONAQ ACADEMY','Demo review text — real approved reviews will appear here.']]
+       .map(t=>`<div class="card"><div class="stars">★★★★★</div><p>“${t[2]}”</p>
+       <b>${t[0]}</b> <span class="tag">${t[1]}</span> <span class="pill demo">DEMO</span></div>`).join('')}
+   </div></section>
    <section class="wrap"><h2 class="sec">Why RONAQ</h2><div class="grid">
    ${[['🏆','Premium quality','Luxury design and professional delivery on every project.'],
       ['🔒','Secure by design','Role-based access and protected dashboards for every user type.'],
       ['📈','Built to scale','Free-first today, ready for Supabase + Vercel production growth.'],
       ['💬','WhatsApp-first support','Real humans on +92 337 2856143, no fake promises.']]
       .map(x=>`<div class="card"><div class="ic">${x[0]}</div><h3>${x[1]}</h3><p>${x[2]}</p></div>`).join('')}
-   </div></section>`;
+   </div></section>
+   <section class="hero" style="border-radius:20px;margin:0 1rem 2rem"><h1 style="font-size:clamp(1.6rem,4vw,2.4rem)">Ready to work with RONAQ?</h1>
+   <p>Tell us your goal on WhatsApp — we reply with a clear plan and price before any payment.</p>
+   <div class="row"><a class="btn gold" href="https://wa.me/923372856143" target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
+   <a class="btn ghost" style="color:#fff;border-color:#5b6fa8" href="#/contact">Contact form</a></div></section>`;
  }else if(route==='about'){
   h=`<section class="wrap"><h2 class="sec">About RONAQ COMPANY</h2><p class="sub">${esc(db.pages.about)}</p>
    <div class="grid">${brands.map(brandCard).join('')}</div>
