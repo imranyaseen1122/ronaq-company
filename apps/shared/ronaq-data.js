@@ -1,76 +1,114 @@
-/* RONAQ COMPANY shared demo data layer.
+/* RONAQ COMPANY shared demo data layer — corporate group edition.
+   RONAQ COMPANY is the parent corporation. Six independent divisions:
+   WEB, AI, CREATIVE, MARKETING, MART (only e-commerce), ACADEMY.
    DEMO MODE: data lives in this browser (localStorage) until Supabase is connected.
    Admin edits on the same origin reflect on the public site immediately.
    Production backend: see backend/supabase/migrations + README. */
 (function(){
-const KEY='ronaq_company_db_v3';
+const KEY='ronaq_company_db_v4';
 const seed={
  demo:true,
  settings:{company:'RONAQ COMPANY',tagline:'CREATE. INNOVATE. GROW.',
-  heroTitle:'A premium business ecosystem for the digital age',
-  heroText:'RONAQ COMPANY brings web, AI, creative, marketing, commerce and academy brands together under one secure, scalable platform.',
+  heroTitle:'One group. Six companies. Built for the digital future.',
+  heroText:'RONAQ COMPANY is a multi-brand digital corporate group. Six independent divisions — web, artificial intelligence, creative, marketing, commerce and education — operating under one parent company.',
   whatsapp:'923372856143',email:'',address:'',social:{facebook:'',instagram:'',tiktok:'',youtube:'',linkedin:''},
-  seoTitle:'RONAQ COMPANY — Web, AI, Creative, Marketing, Mart & Academy',
-  seoDescription:'RONAQ COMPANY: six independent brands — RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.'},
+  seoTitle:'RONAQ COMPANY — Multi-Brand Digital Corporate Group',
+  seoDescription:'RONAQ COMPANY is the parent corporation of six independent divisions: RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.'},
+ company:{
+  intro:'RONAQ COMPANY is a parent corporation that owns and manages six independent business divisions. Each division has its own identity, services and team, while strategy, quality and technology are governed centrally by the group.',
+  vision:'To build a trusted digital corporate group whose divisions help businesses and people create, innovate and grow — in Pakistan and beyond.',
+  mission:'To run six focused divisions under one accountable parent company, delivering professional digital services, commerce and education with honest pricing and real support.',
+  values:['Integrity in every deal','Quality before quantity','Customer trust first','Innovation with purpose','Growth shared with partners'],
+  leadership:'Leadership profiles are intentionally blank until the owner adds them in the Admin Dashboard. No names or biographies are invented.',
+  history:'Company history and registration details will be added here by the Super Admin. Nothing on this page is invented.'},
  brands:[
-  {id:'web',name:'RONAQ WEB',icon:'🌐',color:'#1d4ed8',active:true,category:'Web Development',
-   desc:'Websites, web apps and e-commerce stores — designed, built and maintained end to end.',
-   url:'',services:['Websites','E-commerce','Web Apps','Maintenance']},
+  {id:'web',name:'RONAQ WEB',icon:'🌐',color:'#2563eb',active:true,category:'Web & Software',
+   tagline:'Websites, software and web applications',
+   desc:'Website development, software, web applications and e-commerce solutions — designed, built and maintained end to end.',
+   url:'',services:['Website Development','Software Development','Web Applications','E-commerce Solutions','Landing Pages','Maintenance & Support']},
   {id:'ai',name:'RONAQ AI',icon:'🤖',color:'#7c3aed',active:true,category:'Artificial Intelligence',
-   desc:'AI chatbots, automation and smart assistants that help businesses serve customers faster.',
-   url:'',services:['AI Tools','Automation','AI Content','Integrations']},
-  {id:'creative',name:'RONAQ CREATIVE',icon:'🎨',color:'#db2777',active:true,category:'Design & Media',
-   desc:'Logo design, brand identity, video editing and social media creative that stands out.',
-   url:'https://ronaq-digital.vercel.app',services:['Logos','Branding','Design','Posters','Thumbnails','Video Editing']},
-  {id:'marketing',name:'RONAQ MARKETING',icon:'📣',color:'#ea580c',active:true,category:'Digital Marketing',
-   desc:'Social media management, account setup and growth marketing for brands of every size.',
-   url:'',services:['Social Media','Digital Marketing','Campaigns','Strategy']},
-  {id:'mart',name:'RONAQ MART',icon:'🛍️',color:'#059669',active:true,category:'Online Shopping',
-   desc:'Online shopping in Pakistan — electronics, fashion, home & kitchen, beauty and more.',
-   url:'https://ronaq-deals.vercel.app',services:['Products','Shopping','Inventory','Cart','Orders','COD','Delivery']},
-  {id:'academy',name:'RONAQ ACADEMY',icon:'🎓',color:'#b45309',active:true,category:'Education',
-   desc:'Practical digital-skills courses — video editing, design, marketing and online business.',
-   url:'',services:['Courses','Lessons','Training','Student Accounts','Enrollment','Progress']}],
+   tagline:'AI tools, automation and intelligent solutions',
+   desc:'Artificial intelligence tools, AI automation, AI content services and integrations that help businesses serve customers faster.',
+   url:'',services:['AI Tools','AI Automation','AI Chatbots','AI Content Services','AI Integrations','AI Consulting']},
+  {id:'creative',name:'RONAQ CREATIVE',icon:'🎨',color:'#db2777',active:true,category:'Design & Media Production',
+   tagline:'Branding, design and video production',
+   desc:'Graphic design, branding, logo design, video editing and complete creative production for brands that want to stand out.',
+   url:'https://ronaq-digital.vercel.app',services:['Logo Design','Branding','Graphic Design','Posters & Banners','Thumbnails','Video Editing']},
+  {id:'marketing',name:'RONAQ MARKETING',icon:'📣',color:'#ea580c',active:true,category:'Digital Marketing & Growth',
+   tagline:'Marketing, advertising and business growth',
+   desc:'Digital marketing, social media management, advertising campaigns and content strategy that grow brands of every size.',
+   url:'',services:['Digital Marketing','Social Media Management','Advertising Campaigns','Content Strategy','Account Setup','Business Growth']},
+  {id:'mart',name:'RONAQ MART',icon:'🛍️',color:'#059669',active:true,category:'E-commerce Division',
+   tagline:'The group’s online shopping division',
+   desc:'The only online shopping and e-commerce division of RONAQ COMPANY — electronics, fashion, home & kitchen, beauty and more, delivered across Pakistan.',
+   url:'https://ronaq-deals.vercel.app',services:['Online Shopping','Product Categories','Inventory','Cart & Checkout','Orders','Cash on Delivery','Delivery Management']},
+  {id:'academy',name:'RONAQ ACADEMY',icon:'🎓',color:'#b45309',active:true,category:'Education & Training',
+   tagline:'Online education and digital skills',
+   desc:'Online education, technology courses, AI training and practical digital-skills programmes with student accounts and progress tracking.',
+   url:'',services:['Online Courses','Technology Courses','AI Training','Digital Skills','Student Accounts','Progress Tracking']}],
  services:[
-  {id:1,brand:'web',name:'Business Website',price:'',unit:'project',desc:'Premium responsive website for your business.'},
-  {id:2,brand:'web',name:'E-commerce Store',price:'',unit:'project',desc:'Full online store with cart, orders and admin.'},
-  {id:3,brand:'ai',name:'AI Chatbot',price:'',unit:'project',desc:'Customer-support chatbot for your website or store.'},
-  {id:4,brand:'creative',name:'Logo Design',price:'',unit:'design',desc:'Professional logo with source files.'},
-  {id:5,brand:'creative',name:'Video Editing',price:'',unit:'video',desc:'TikTok, Reels, Shorts and YouTube editing.'},
-  {id:6,brand:'marketing',name:'Social Media Management',price:'',unit:'month',desc:'Posts, captions and account growth, monthly.'},
-  {id:7,brand:'academy',name:'Digital Marketing Course',price:'',unit:'course',desc:'Learn digital marketing step by step.'}],
+  {id:1,brand:'web',name:'Business Website',price:'',unit:'project',desc:'Premium responsive corporate website for your business.'},
+  {id:2,brand:'web',name:'E-commerce Solution',price:'',unit:'project',desc:'Full online store with cart, orders, inventory and admin.'},
+  {id:3,brand:'web',name:'Web Application',price:'',unit:'project',desc:'Custom web application built around your business process.'},
+  {id:4,brand:'ai',name:'AI Chatbot',price:'',unit:'project',desc:'Customer-support chatbot for your website or store.'},
+  {id:5,brand:'ai',name:'AI Automation',price:'',unit:'project',desc:'Automate repetitive business tasks with AI workflows.'},
+  {id:6,brand:'creative',name:'Logo & Brand Identity',price:'',unit:'design',desc:'Professional logo and brand identity with source files.'},
+  {id:7,brand:'creative',name:'Video Editing',price:'',unit:'video',desc:'TikTok, Reels, Shorts and YouTube video editing.'},
+  {id:8,brand:'marketing',name:'Social Media Management',price:'',unit:'month',desc:'Posts, captions and account growth, managed monthly.'},
+  {id:9,brand:'marketing',name:'Advertising Campaign',price:'',unit:'campaign',desc:'Planned ad campaigns with reporting.'},
+  {id:10,brand:'academy',name:'Digital Marketing Course',price:'',unit:'course',desc:'Learn digital marketing step by step.'},
+  {id:11,brand:'academy',name:'AI Training',price:'',unit:'course',desc:'Practical AI tools training for work and business.'}],
  products:[
-  {id:1,brand:'mart',category:'Catalogue',name:'RONAQ MART catalogue',price:'',stock:0,desc:'76 products live on the RONAQ MART store.',url:'https://ronaq-deals.vercel.app',variants:[]},
-  {id:2,brand:'creative',category:'Services',name:'RONAQ CREATIVE services',price:'',stock:0,desc:'16 services live on the creative storefront.',url:'https://ronaq-digital.vercel.app',variants:[]},
-  {id:3,brand:'mart',category:'Electronics',name:'Demo product — Smart Watch',price:1995,stock:5,desc:'DEMO product for cart/checkout testing. Real catalogue is on RONAQ MART.',url:'',variants:['Black','Silver']},
-  {id:4,brand:'mart',category:'Electronics',name:'Demo product — Wireless Earbuds',price:877,stock:4,desc:'DEMO product for cart/checkout testing.',url:'',variants:['White']}],
+  {id:1,brand:'mart',category:'Catalogue',name:'RONAQ MART live catalogue',price:'',stock:0,desc:'76 products live on the RONAQ MART store.',url:'https://ronaq-deals.vercel.app',variants:[]},
+  {id:3,brand:'mart',category:'Electronics',name:'Demo product — Smart Watch',price:1995,stock:5,desc:'DEMO product for MART cart/checkout testing. Real catalogue is on RONAQ MART.',url:'',variants:['Black','Silver']},
+  {id:4,brand:'mart',category:'Electronics',name:'Demo product — Wireless Earbuds',price:877,stock:4,desc:'DEMO product for MART cart/checkout testing.',url:'',variants:['White']}],
  pricing:[
-  {id:1,name:'Starter',price:'',period:'project',features:['1 brand service','Basic support','Delivery by agreement'],featured:false},
-  {id:2,name:'Business',price:'',period:'month',features:['Priority support','Monthly reporting','All brand services'],featured:true},
+  {id:1,name:'Starter',price:'',period:'project',features:['One division service','Basic support','Delivery by agreement'],featured:false},
+  {id:2,name:'Business',price:'',period:'month',features:['Priority support','Monthly reporting','All division services'],featured:true},
   {id:3,name:'Enterprise',price:'',period:'custom',features:['Dedicated manager','Custom scope','SLA support'],featured:false}],
  portfolio:[
-  {id:1,title:'Ronaq Deals online store',brand:'mart',desc:'76-product e-commerce store with admin, orders and WhatsApp ordering.',url:'https://ronaq-deals.vercel.app'},
-  {id:2,title:'Ronaq Digital services store',brand:'creative',desc:'16 digital services with ordering and admin dashboard.',url:'https://ronaq-digital.vercel.app'}],
- pages:{about:'RONAQ COMPANY is a multi-brand business ecosystem. Company history, registration details and leadership information will be added here by the Super Admin — nothing is invented.',
+  {id:1,title:'Ronaq Deals online store',brand:'mart',desc:'76-product e-commerce store with admin, orders and WhatsApp ordering — operated by RONAQ MART.',url:'https://ronaq-deals.vercel.app'},
+  {id:2,title:'Ronaq Digital services store',brand:'creative',desc:'16 digital services with ordering and admin dashboard — operated by RONAQ CREATIVE.',url:'https://ronaq-digital.vercel.app'},
+  {id:3,title:'Demo project — corporate website',brand:'web',desc:'DEMO portfolio entry. Real completed projects are added by the Super Admin.',url:''}],
+ solutions:[
+  {id:1,title:'For small businesses',desc:'Website, logo, social media and online selling — set up by WEB, CREATIVE, MARKETING and MART together.'},
+  {id:2,title:'For growing brands',desc:'AI support, advertising campaigns and creative production that scale with your brand.'},
+  {id:3,title:'For students & freelancers',desc:'Practical courses from ACADEMY in design, video, marketing and AI tools.'},
+  {id:4,title:'For partners & affiliates',desc:'Earn with the group through partner, affiliate and franchise programmes.'}],
+ innovation:[
+  {id:1,title:'AI-first operations',desc:'RONAQ AI builds assistants and automation used across the group’s own divisions.'},
+  {id:2,title:'One platform, six divisions',desc:'Shared technology, security and admin — independent brands, central governance.'},
+  {id:3,title:'Digital skills pipeline',desc:'ACADEMY trains the next generation of creators, marketers and builders.'}],
+ pages:{about:'RONAQ COMPANY is a multi-brand digital corporate group. Company history, registration details and leadership information will be added here by the Super Admin — nothing is invented.',
   founder:'Founder profile is intentionally blank until the owner adds it in the Admin Dashboard.'},
  faq:[
-  {q:'How do I order?',a:'Choose a brand or service, then contact us on WhatsApp +92 337 2856143. Prices are confirmed on WhatsApp before any payment.'},
-  {q:'How do I pay?',a:'Cash on Delivery for shopping orders; JazzCash / Easypaisa (manual confirmation) for services. No payment is taken on this website yet.'},
+  {q:'Is RONAQ COMPANY an online store?',a:'No. RONAQ COMPANY is the parent corporation. Online shopping is only one division — RONAQ MART. The other divisions provide web, AI, creative, marketing and education services.'},
+  {q:'How do I start a project or order a service?',a:'Choose a division, then send an inquiry or contact us on WhatsApp +92 337 2856143. Prices are confirmed before any payment.'},
+  {q:'How do I pay?',a:'Cash on Delivery for MART shopping orders; JazzCash / Easypaisa (manual confirmation) for services. No payment is taken on this website yet.'},
   {q:'Can I become a partner, affiliate or franchise?',a:'Yes — use the Partners, Affiliate or Franchise page form and our team will reply on WhatsApp.'}],
- jobs:[], news:[], reviews:[],
+ jobs:[], news:[], reviews:[], inquiries:[],
+ departments:[
+  {id:1,name:'Group Management',division:'company'},
+  {id:2,name:'Web Development',division:'web'},
+  {id:3,name:'AI & Automation',division:'ai'},
+  {id:4,name:'Creative Production',division:'creative'},
+  {id:5,name:'Marketing & Growth',division:'marketing'},
+  {id:6,name:'Commerce Operations',division:'mart'},
+  {id:7,name:'Education & Training',division:'academy'}],
  demoData:{
   orders:[{id:'DEMO-1001',customer:'Demo Customer',brand:'mart',total:1995,status:'Delivered',date:'2026-12-10'},
           {id:'DEMO-1002',customer:'Demo Customer',brand:'creative',total:0,status:'In Progress',date:'2026-12-12'}],
   customers:[{id:1,name:'Demo Customer',email:'demo@example.com',orders:2}],
   projects:[{id:1,name:'Demo website project',brand:'web',progress:65,status:'In Progress',client:'Demo Customer'}],
   payments:[{id:1,ref:'DEMO-PAY-1',method:'Manual (JazzCash)',amount:0,status:'Demo only'}],
-  staff:[{id:1,name:'Super Admin',role:'super_admin'}],
+  staff:[{id:1,name:'Super Admin',role:'super_admin',department:'Group Management'}],
   partners:[],affiliates:[],franchises:[],applications:[],tickets:[],notifications:[
    {id:1,text:'Welcome to RONAQ COMPANY (demo mode).',read:false}]},
  courses:[
   {id:1,name:'Digital Marketing Course',brand:'academy',lessons:12,price:''},
   {id:2,name:'Video Editing Course',brand:'academy',lessons:10,price:''},
-  {id:3,name:'Online Business Course',brand:'academy',lessons:8,price:''}],
+  {id:3,name:'Online Business Course',brand:'academy',lessons:8,price:''},
+  {id:4,name:'AI Tools Training',brand:'academy',lessons:8,price:''}],
  coupons:[{id:1,code:'DEMO10',discount:'10% (demo)',active:true}],
  commissions:[{id:1,partner:'Demo Affiliate',rate:'10% (demo)',amount:0,status:'Demo only'}],
  tasks:[{id:1,title:'Demo task: homepage review',project:'Demo website project',status:'Open',assignee:'Staff'}],
@@ -80,7 +118,15 @@ const seed={
  cart:[],
  activity:[{at:new Date().toISOString(),text:'Demo database initialised'}]
 };
-function load(){try{const raw=localStorage.getItem(KEY);if(raw)return JSON.parse(raw);}catch(e){}return JSON.parse(JSON.stringify(seed));}
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.parse(raw);
+ /* migrate older demo data: products belong to MART only */
+ if(db.products)db.products=db.products.filter(p=>p.brand==='mart');
+ if(!db.company)db.company=JSON.parse(JSON.stringify(seed.company));
+ if(!db.inquiries)db.inquiries=[];
+ if(!db.departments)db.departments=JSON.parse(JSON.stringify(seed.departments));
+ if(!db.solutions)db.solutions=JSON.parse(JSON.stringify(seed.solutions));
+ if(!db.innovation)db.innovation=JSON.parse(JSON.stringify(seed.innovation));
+ return db;}}catch(e){}return JSON.parse(JSON.stringify(seed));}
 function save(db){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
 window.RonaqDB={load,save,seed,
  log(db,text){db.activity.unshift({at:new Date().toISOString(),text});db.activity=db.activity.slice(0,200);},

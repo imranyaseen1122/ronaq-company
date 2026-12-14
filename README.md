@@ -1,7 +1,14 @@
-# RONAQ COMPANY — Enterprise Digital Business Ecosystem
+# RONAQ COMPANY — Multi-Brand Digital Corporate Group
+
+RONAQ COMPANY is the **parent corporation** of six independent divisions —
+RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and
+RONAQ ACADEMY. It is **not an online store**: shopping, cart, checkout and
+Cash on Delivery belong only to the RONAQ MART division (`#/mart`).
 
 Two separate deployable apps, one shared backend design. English only.
 Design: dark navy / red / gold / white, light + dark mode, mobile-first, PWA.
+Corporate navigation (Home, About, Divisions, Services, Solutions, Portfolio,
+News, Careers, Partners, Contact) carries no shop/cart links.
 
 ## Apps
 | App | Code | Target URL | Fallback (live today) |
@@ -12,12 +19,17 @@ Design: dark navy / red / gold / white, light + dark mode, mobile-first, PWA.
 Six independent brands, managed from one Super Admin panel:
 RONAQ WEB · RONAQ AI · RONAQ CREATIVE · RONAQ MARKETING · RONAQ MART · RONAQ ACADEMY.
 
-Public pages: Home, About, Brands, Services, Products, Pricing, Portfolio, Contact,
-Careers, Partners, Affiliate, Franchise, Academy, Support, FAQ + Client Dashboard
-(profile session, orders, projects/progress, payment history, tickets, notifications).
+Public pages: corporate Home, About, Vision/Mission/Leadership, Divisions +
+dedicated page per division, Services, Solutions, Portfolio, News, Careers,
+Partners, Affiliate, Franchise, Pricing, Academy, Support, FAQ,
+Contact/Inquiry + Client Dashboard. Shopping (products, cart, checkout,
+order tracking) exists only inside RONAQ MART (`#/mart`).
 
-Super Admin: analytics, brands, page builder/content, services, pricing, products,
-inventory, orders, customers, projects, payments, staff, roles, partners, affiliate,
+Super Admin: dashboard/analytics, reports, independent control of all six
+divisions (identity, branding, logo icon, colour, text, status), services
+CRUD, products under MART only, orders, clients, projects, inquiries,
+employees & departments, partners/affiliates, pages/content, news/careers,
+pricing/coupons, academy, tickets, settings/security, activity log.
 franchise, careers, tickets, notifications, SEO, reports, settings, activity logs.
 
 ## Demo mode (current, clearly labelled on both apps)

@@ -1,264 +1,377 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RONAQ COMPANY — Super Admin Dashboard</title><meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="shared/ronaq.css"><script src="shared/ronaq-data.js"></script></head>
-<body><div id="root"></div><div class="toast" id="toast"></div>
+<title>RONAQ COMPANY — Super Admin Dashboard</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="shared/ronaq.css">
+<script src="shared/ronaq-data.js"></script></head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
 <script>
 let db=RonaqDB.load();
-const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200);}
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+const theme=localStorage.getItem('ronaq_theme')||'light';
+document.documentElement.dataset.theme=theme;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3400);}
 function save(msg){RonaqDB.save(db);if(msg)toast(msg);}
-const SECTIONS=[['dashboard','📊 Analytics'],['brands','🏢 Brands'],['content','🧩 Page Builder / Content'],
-['services','🛠️ Services'],['pricing','💲 Pricing'],['products','📦 Products'],['inventory','🗄️ Inventory'],
-['orders','🧾 Orders'],['customers','👥 Customers'],['projects','🚀 Projects'],['payments','💳 Payments'],
-['staff','🧑‍💼 Staff'],['roles','🔐 Roles'],['partners','🤝 Partners'],['affiliate','🔗 Affiliate'],
-['franchise','🏪 Franchise'],['careers','🎓 Careers'],['tickets','🎫 Support Tickets'],
-['notifications','🔔 Notifications'],['seo','🔎 SEO'],['reports','📈 Reports'],['settings','⚙️ Settings'],
-['media','🖼️ Media Manager'],['variants','🧬 Variants'],['cod','💵 COD Orders'],
-['tasks','✅ Projects / Tasks'],['commissions','💸 Commissions'],['academy','🎓 Academy Courses / Students'],
-['coupons','🎟️ Coupons'],['backup','💾 Backup / Export'],
-['profile','👤 Admin Profile / Security'],['activity','📜 Audit Logs']];
+const brand=id=>db.brands.find(b=>b.id===id)||{};
+const NAV=[
+ ['Group',[['dashboard','📊 Dashboard & Analytics'],['reports','📈 Reports'],
+   ['divisions','🏢 Six Divisions'],['content','🧩 Pages & Content'],
+   ['news','📰 News & Careers'],['settings','⚙️ Settings & Security']]],
+ ['Business',[['services','🛠️ Services'],['products','🛍️ MART Products'],
+   ['orders','🧾 Orders'],['clients','👥 Clients'],['projects','📌 Projects'],
+   ['inquiries','✉️ Inquiries'],['pricing','💳 Pricing & Coupons'],
+   ['academy','🎓 Academy Courses']]],
+ ['People & Partners',[['employees','🧑‍💼 Employees & Departments'],
+   ['partners','🤝 Partners & Affiliates'],['tickets','🎧 Support Tickets'],
+   ['activity','🕘 Activity Log']]]];
+const TITLES={};NAV.forEach(g=>g[1].forEach(s=>TITLES[s[0]]=s[1].replace(/^\S+\s/,'')));
 function loginView(){
- $('#root').innerHTML=`<section class="wrap" style="max-width:520px;margin-top:6vh">
- <div style="text-align:center"><span class="logo-mark" style="display:inline-grid">R</span>
- <h1>RONAQ COMPANY</h1><p class="sub">Private Super Admin Dashboard</p></div>
- <form class="form" id="lf"><label>Email</label><input name="email" type="email" required>
- <label>Password</label><input name="password" type="password" minlength="6" required>
- <p><button class="btn" style="width:100%">Login</button></p>
- <p class="sub"><span class="pill demo">DEMO MODE</span> Any email + 6-character password opens the demo
- dashboard on this device only. Real authentication (Supabase Auth + RLS) is wired in the backend code
- and activates when the owner creates the Supabase project and sets his own admin password.</p></form></section>`;
- $('#lf').onsubmit=e=>{e.preventDefault();
-  localStorage.setItem('ronaq_admin',JSON.stringify({email:new FormData(e.target).get('email'),role:'super_admin'}));
-  render();};
+ $('#app').innerHTML=`<div class="login-wrap"><div class="login-card fade">
+ <a class="logo" href="#"><span class="logo-mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+ <h2 style="margin-top:1.2rem">Private Super Admin Dashboard</h2>
+ <p class="sub">Control the parent corporation and all six divisions from one place.</p>
+ <form id="loginForm">
+ <label style="display:block;font-weight:700;margin:.9rem 0 .3rem">Email</label>
+ <input name="email" type="email" required placeholder="admin email">
+ <label style="display:block;font-weight:700;margin:.9rem 0 .3rem">Password</label>
+ <input name="password" type="password" required minlength="6">
+ <p style="margin-top:1.2rem"><button class="btn" style="width:100%">Login</button></p>
+ </form>
+ <p class="note"><span class="demo-flag">Demo mode</span> Any email with a 6+ character password opens a demo session on this device only. Real authentication arrives with the Supabase backend — the owner sets the real admin password himself.</p>
+ </div></div>`;
+ $('#loginForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
+  localStorage.setItem('ronaq_admin',JSON.stringify({email:fd.get('email'),role:'super_admin'}));
+  db=RonaqDB.load();RonaqDB.log(db,'Demo admin login: '+fd.get('email'));RonaqDB.save(db);
+  location.hash='#/dashboard';render();};
 }
-const table=(heads,rows)=>rows.length?`<div style="overflow:auto"><table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`
- :'<div class="empty">Nothing here yet.</div>';
+const table=(heads,rows)=>rows.length?`<div class="table-wrap"><table>
+ <tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`
+ :`<div class="empty">Nothing here yet.</div>`;
+const delBtn=(kind,id)=>`<button class="btn small ghost" data-del="${kind}:${id}">Delete</button>`;
 function section(route){
- const d=db.demoData;
- if(route==='dashboard'){
-  const rev=d.orders.reduce((a,o)=>a+(o.total||0),0);
-  return `<h2 class="sec">Analytics <span class="pill demo">DEMO DATA</span></h2>
-  <div class="stats">
-   <div class="stat"><b>${db.brands.filter(b=>b.active).length}</b><span>Active brands</span></div>
-   <div class="stat"><b>${db.services.length}</b><span>Services</span></div>
-   <div class="stat"><b>${d.orders.length}</b><span>Demo orders</span></div>
-   <div class="stat"><b>Rs ${rev.toLocaleString()}</b><span>Demo revenue</span></div>
-   <div class="stat"><b>${d.customers.length}</b><span>Demo customers</span></div>
-   <div class="stat"><b>${d.tickets.filter(t=>t.status==='New').length}</b><span>New tickets</span></div></div>
-  <div class="card"><h3>Demo orders by brand</h3><div class="bars">
-   ${db.brands.map(b=>`<i title="${esc(b.name)}" style="height:${18+d.orders.filter(o=>o.brand===b.id).length*42}px"></i>`).join('')}
-  </div><p class="sub">${db.brands.map(b=>esc(b.name.replace('RONAQ ',''))).join(' · ')}</p></div>`;
+ const D=db.demoData;
+ if(route==='dashboard'||route==='reports'){
+  const rev=D.orders.reduce((s,o)=>s+(+o.total||0),0);
+  return `<div class="kpis">
+   <div class="kpi"><b>6</b><span>Divisions</span></div>
+   <div class="kpi"><b>${db.services.length}</b><span>Services</span></div>
+   <div class="kpi"><b>${D.orders.length}</b><span>Orders (demo)</span></div>
+   <div class="kpi"><b>Rs ${rev}</b><span>Order value (demo)</span></div>
+   <div class="kpi"><b>${db.inquiries.length}</b><span>Inquiries</span></div>
+   <div class="kpi"><b>${D.tickets.length}</b><span>Support tickets</span></div></div>
+  <div class="grid2">
+   <div class="card"><h3>Divisions overview</h3>
+    ${db.brands.map(b=>`<p>${b.icon} <b>${esc(b.name)}</b> — ${esc(b.category)}
+     <span class="tag ${b.active?'gold':'red'}">${b.active?'Active':'Inactive'}</span>
+     <a href="#/divisions">Manage</a></p>`).join('')}</div>
+   <div class="card"><h3>Recent activity</h3>
+    ${(db.activity||[]).slice(0,8).map(a=>`<p class="sub">${esc((a.at||'').slice(0,16).replace('T',' '))} — ${esc(a.text)}</p>`).join('')||'<p class="sub">No activity yet.</p>'}</div>
+  </div>
+  ${route==='reports'?`<div class="card" style="margin-top:1.2rem"><h3>Business reports <span class="demo-flag">Demo data</span></h3>
+   <p class="sub">Real analytics connect with the Supabase backend. Demo figures below come from this device only — no fake sales are presented as real.</p>
+   ${table(['Division','Services','Orders (demo)','Projects (demo)'],
+    db.brands.map(b=>`<tr><td><b>${esc(b.name)}</b></td>
+     <td>${db.services.filter(s=>s.brand===b.id).length}</td>
+     <td>${D.orders.filter(o=>o.brand===b.id).length}</td>
+     <td>${D.projects.filter(p=>p.brand===b.id).length}</td></tr>`))}
+   <p style="margin-top:1rem"><button class="btn small navy" id="exportBtn">Export demo data (JSON)</button></p></div>`:''}`;
  }
- if(route==='brands'){
-  return `<h2 class="sec">Brand Management</h2><p class="sub">Six independent brands. Edits reflect on the public site (same device in demo mode; everywhere once Supabase is connected).</p>
-  ${db.brands.map((b,i)=>`<form class="form brandForm" data-i="${i}" style="max-width:none;margin-top:1rem">
-   <h3>${b.icon} ${esc(b.name)}</h3>
-   <label>Name</label><input name="name" value="${esc(b.name)}">
+ if(route==='divisions'){
+  return `<p class="sub">Control each of the six divisions independently — identity, branding, text and status. Changes reflect on the public website on this device immediately (demo).</p>
+  <div class="grid2">${db.brands.map(b=>`<form class="form div-form" data-id="${b.id}">
+   <div class="row"><div class="div-mark" style="--dc:${esc(b.color)}">${b.icon}</div>
+   <div><h3 style="margin:0">${esc(b.name)}</h3><span class="tag">${esc(b.category)}</span>
+   ${b.id==='mart'?'<span class="tag red">Only e-commerce division</span>':''}</div></div>
+   <label>Division name</label><input name="name" value="${esc(b.name)}" required>
    <label>Category</label><input name="category" value="${esc(b.category)}">
+   <label>Tagline</label><input name="tagline" value="${esc(b.tagline||'')}">
    <label>Description</label><textarea name="desc">${esc(b.desc)}</textarea>
-   <label>Website URL (blank = none yet)</label><input name="url" value="${esc(b.url)}">
-   <label><input type="checkbox" name="active" ${b.active?'checked':''} style="width:auto"> Active</label>
-   <p><button class="btn small">Save brand</button></p></form>`).join('')}`;
+   <label>Logo icon (emoji or letter)</label><input name="icon" value="${esc(b.icon)}" maxlength="4">
+   <label>Brand colour</label><input name="color" type="color" value="${esc(b.color)}">
+   <label>Live website URL</label><input name="url" value="${esc(b.url||'')}" placeholder="https://…">
+   <label>Services (comma separated)</label><input name="services" value="${esc((b.services||[]).join(', '))}">
+   <label><input type="checkbox" name="active" ${b.active?'checked':''} style="width:auto"> Active on public website</label>
+   <p><button class="btn small">Save division</button></p></form>`).join('')}</div>`;
+ }
+ if(route==='services'){
+  return `<form class="form" id="svcForm"><h3>Add service</h3>
+   <label>Division</label><select name="brand">${db.brands.filter(b=>b.id!=='mart')
+    .map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+   <label>Service name</label><input name="name" required>
+   <label>Description</label><textarea name="desc"></textarea>
+   <label>Price (Rs, blank = on inquiry)</label><input name="price" type="number" min="0">
+   <label>Unit</label><input name="unit" placeholder="project / month / video…">
+   <p><button class="btn small">Add service</button></p></form>
+  <div style="height:1.2rem"></div>
+  ${table(['Service','Division','Price',''],
+   db.services.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="sub">${esc(s.desc)}</span></td>
+    <td>${esc(brand(s.brand).name||s.brand)}</td>
+    <td>${s.price?'Rs '+esc(s.price)+' / '+esc(s.unit||''):'On inquiry'}</td>
+    <td>${delBtn('services',s.id)}</td></tr>`))}`;
+ }
+ if(route==='products'){
+  return `<p class="note">Products exist <b>only under RONAQ MART</b>, the group’s e-commerce division. The live catalogue (76 products) is managed on the MART store admin.</p>
+  <form class="form" id="prodForm" style="margin-top:1rem"><h3>Add MART product (demo)</h3>
+   <label>Product name</label><input name="name" required>
+   <label>Category</label><input name="category" placeholder="Electronics, Fashion…">
+   <label>Price (Rs)</label><input name="price" type="number" min="0">
+   <label>Stock</label><input name="stock" type="number" min="0" value="5">
+   <label>Description</label><textarea name="desc"></textarea>
+   <p><button class="btn small">Add product</button></p></form>
+  <div style="height:1.2rem"></div>
+  ${table(['Product','Category','Price','Stock',''],
+   db.products.filter(p=>p.brand==='mart').map(p=>`<tr><td><b>${esc(p.name)}</b></td>
+    <td>${esc(p.category||'')}</td><td>${p.price?'Rs '+esc(p.price):'Live store'}</td>
+    <td>${esc(p.stock)}</td><td>${delBtn('products',p.id)}</td></tr>`))}`;
+ }
+ if(route==='orders'){
+  return table(['Order','Customer','Division','Total','Status','Date'],
+   D.orders.map(o=>`<tr><td><b>${esc(o.id)}</b></td><td>${esc(o.customer)}</td>
+    <td>${esc(brand(o.brand).name||o.brand)}</td><td>Rs ${esc(o.total)}</td>
+    <td><span class="tag gold">${esc(o.status)}</span></td><td>${esc(o.date||'')}</td></tr>`))
+   +`<p class="sub" style="margin-top:1rem"><span class="demo-flag">Demo</span> Real MART orders live in the RONAQ MART store admin; service orders arrive via WhatsApp inquiry.</p>`;
+ }
+ if(route==='clients'){
+  return `<form class="form" id="clientForm"><h3>Add client (demo)</h3>
+   <label>Name</label><input name="name" required>
+   <label>Email</label><input name="email" type="email">
+   <p><button class="btn small">Add client</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Client','Email','Orders'],
+    D.customers.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.email||'')}</td><td>${esc(c.orders||0)}</td></tr>`));
+ }
+ if(route==='projects'){
+  return `<form class="form" id="projForm"><h3>Add project (demo)</h3>
+   <label>Project name</label><input name="name" required>
+   <label>Division</label><select name="brand">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+   <label>Client</label><input name="client">
+   <label>Progress %</label><input name="progress" type="number" min="0" max="100" value="0">
+   <p><button class="btn small">Add project</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Project','Division','Client','Progress','Status'],
+    D.projects.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(brand(p.brand).name||p.brand)}</td>
+     <td>${esc(p.client||'')}</td><td>${esc(p.progress)}%</td><td>${esc(p.status)}</td></tr>`));
+ }
+ if(route==='inquiries'){
+  return table(['Type','Name','WhatsApp','Division / Subject','Message','Date'],
+   db.inquiries.map(i=>`<tr><td><span class="tag">${esc(i.kind)}</span></td>
+    <td><b>${esc(i.name||'')}</b></td><td>${esc(i.phone||'')}</td>
+    <td>${esc(i.division||i.subject||'')}</td><td>${esc(i.message||'')}</td>
+    <td>${esc((i.at||'').slice(0,10))}</td></tr>`))
+   +`<p class="sub" style="margin-top:1rem">Inquiries submitted on the public website (this device, demo) appear here. Real inquiries also arrive on WhatsApp +92 337 2856143.</p>`;
+ }
+ if(route==='employees'){
+  return `<div class="grid2">
+   <form class="form" id="empForm"><h3>Add employee (demo)</h3>
+    <label>Name</label><input name="name" required>
+    <label>Role</label><select name="role">
+     ${['super_admin','brand_admin','manager','staff','support_agent'].map(r=>`<option>${r}</option>`).join('')}</select>
+    <label>Department</label><select name="department">
+     ${(db.departments||[]).map(d=>`<option>${esc(d.name)}</option>`).join('')}</select>
+    <p><button class="btn small">Add employee</button></p></form>
+   <form class="form" id="deptForm"><h3>Add department</h3>
+    <label>Department name</label><input name="name" required>
+    <label>Division</label><select name="division"><option value="company">RONAQ COMPANY (group)</option>
+     ${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+    <p><button class="btn small">Add department</button></p></form></div>
+  <div style="height:1.2rem"></div>
+  <h3>Employees</h3>
+  ${table(['Name','Role','Department'],
+   D.staff.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.role)}</td><td>${esc(s.department||'')}</td></tr>`))}
+  <h3 style="margin-top:1.6rem">Departments</h3>
+  ${table(['Department','Division'],
+   (db.departments||[]).map(d=>`<tr><td><b>${esc(d.name)}</b></td>
+    <td>${d.division==='company'?'RONAQ COMPANY (group)':esc(brand(d.division).name||d.division)}</td></tr>`))}`;
+ }
+ if(route==='partners'){
+  const apps=db.inquiries.filter(i=>['partner','affiliate','franchise'].includes(i.kind));
+  return `<h3>Partner / affiliate / franchise applications</h3>
+  ${table(['Type','Name','WhatsApp','Division','Date'],
+   apps.map(i=>`<tr><td><span class="tag gold">${esc(i.kind)}</span></td>
+    <td><b>${esc(i.name||'')}</b></td><td>${esc(i.phone||'')}</td>
+    <td>${esc(i.division||'')}</td><td>${esc((i.at||'').slice(0,10))}</td></tr>`))}
+  <h3 style="margin-top:1.6rem">Commissions <span class="demo-flag">Demo</span></h3>
+  ${table(['Partner','Rate','Amount','Status'],
+   db.commissions.map(c=>`<tr><td>${esc(c.partner)}</td><td>${esc(c.rate)}</td>
+    <td>Rs ${esc(c.amount)}</td><td>${esc(c.status)}</td></tr>`))}
+  <p class="sub">No commission is claimed paid without a configured payment system and confirmed transfer.</p>`;
  }
  if(route==='content'){
-  return `<h2 class="sec">Page Builder / Content</h2>
-  <form class="form" id="contentForm" style="max-width:none">
+  const C=db.company||{};
+  return `<form class="form" id="contentForm"><h3>Company pages &amp; content</h3>
+   <p class="sub">Controls the public homepage, About and Leadership pages (demo, this device).</p>
+   <label>Hero headline note (tagline)</label><input name="tagline" value="${esc(db.settings.tagline)}">
+   <label>Hero text</label><textarea name="heroText">${esc(db.settings.heroText)}</textarea>
+   <label>Company introduction</label><textarea name="intro">${esc(C.intro||'')}</textarea>
+   <label>Vision</label><textarea name="vision">${esc(C.vision||'')}</textarea>
+   <label>Mission</label><textarea name="mission">${esc(C.mission||'')}</textarea>
+   <label>Values (comma separated)</label><input name="values" value="${esc((C.values||[]).join(', '))}">
+   <label>Leadership (blank until owner adds — never invented)</label><textarea name="leadership">${esc(C.leadership||'')}</textarea>
+   <label>Company history (verified facts only)</label><textarea name="history">${esc(C.history||'')}</textarea>
+   <label>Founder &amp; CEO profile</label><textarea name="founder">${esc(db.pages.founder)}</textarea>
+   <p><button class="btn small">Save content</button></p></form>`;
+ }
+ if(route==='news'){
+  return `<div class="grid2">
+   <form class="form" id="newsForm"><h3>Publish company news</h3>
+    <label>Title</label><input name="title" required>
+    <label>Body</label><textarea name="body"></textarea>
+    <p><button class="btn small">Publish</button></p></form>
+   <form class="form" id="jobForm"><h3>Publish a genuine vacancy</h3>
+    <label>Job title</label><input name="title" required>
+    <label>Division</label><select name="brand">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
+    <label>Description</label><textarea name="desc"></textarea>
+    <p><button class="btn small">Publish job</button></p></form></div>
+  <div style="height:1.2rem"></div><h3>Published news</h3>
+  ${table(['Date','Title',''],db.news.map((n,i)=>`<tr><td>${esc(n.date||'')}</td>
+   <td><b>${esc(n.title)}</b></td><td>${delBtn('news',i)}</td></tr>`))}
+  <h3 style="margin-top:1.6rem">Published jobs</h3>
+  ${table(['Job','Division',''],db.jobs.map((j,i)=>`<tr><td><b>${esc(j.title)}</b></td>
+   <td>${esc(brand(j.brand).name||'')}</td><td>${delBtn('jobs',i)}</td></tr>`))}
+  <h3 style="margin-top:1.6rem">Job applications</h3>
+  ${table(['Name','WhatsApp','Division','Role'],
+   D.applications.map(a=>`<tr><td><b>${esc(a.name||'')}</b></td><td>${esc(a.phone||'')}</td>
+    <td>${esc(a.division||'')}</td><td>${esc(a.role||'')}</td></tr>`))}`;
+ }
+ if(route==='pricing'){
+  return `<form class="form" id="priceForm"><h3>Add pricing package</h3>
+   <label>Package name</label><input name="name" required>
+   <label>Price (Rs, blank = on inquiry)</label><input name="price" type="number" min="0">
+   <label>Period</label><input name="period" placeholder="project / month / custom">
+   <label>Features (comma separated)</label><input name="features">
+   <p><button class="btn small">Add package</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Package','Price','Period',''],
+    db.pricing.map(p=>`<tr><td><b>${esc(p.name)}</b></td>
+     <td>${p.price?'Rs '+esc(p.price):'On inquiry'}</td><td>${esc(p.period)}</td>
+     <td>${delBtn('pricing',p.id)}</td></tr>`))
+   +`<h3 style="margin-top:1.6rem">Coupons</h3>`
+   +table(['Code','Discount','Active'],
+    db.coupons.map(c=>`<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.discount)}</td><td>${c.active?'Yes':'No'}</td></tr>`));
+ }
+ if(route==='academy'){
+  return `<form class="form" id="courseForm"><h3>Add ACADEMY course</h3>
+   <label>Course name</label><input name="name" required>
+   <label>Lessons</label><input name="lessons" type="number" min="0" value="8">
+   <label>Fee (Rs, blank = on inquiry)</label><input name="price" type="number" min="0">
+   <p><button class="btn small">Add course</button></p></form><div style="height:1.2rem"></div>`
+   +table(['Course','Lessons','Fee',''],
+    db.courses.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.lessons)}</td>
+     <td>${c.price?'Rs '+esc(c.price):'On inquiry'}</td><td>${delBtn('courses',c.id)}</td></tr>`))
+   +`<h3 style="margin-top:1.6rem">Students (demo)</h3>`
+   +table(['Student','Course','Progress'],
+    db.students.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.course)}</td><td>${esc(s.progress)}%</td></tr>`));
+ }
+ if(route==='tickets'){
+  return table(['Name','WhatsApp','Division','Reference','Message'],
+   D.tickets.map(t=>`<tr><td><b>${esc(t.name||'')}</b></td><td>${esc(t.phone||'')}</td>
+    <td>${esc(t.division||'')}</td><td>${esc(t.reference||'')}</td><td>${esc(t.message||'')}</td></tr>`))
+   +`<p class="sub" style="margin-top:1rem">Reply to customers on WhatsApp +92 337 2856143.</p>`;
+ }
+ if(route==='activity'){
+  return table(['Time','Event'],
+   (db.activity||[]).map(a=>`<tr><td>${esc((a.at||'').slice(0,19).replace('T',' '))}</td><td>${esc(a.text)}</td></tr>`));
+ }
+ if(route==='settings'){
+  return `<form class="form" id="settingsForm"><h3>Group settings</h3>
+   <label>Company name</label><input name="company" value="${esc(db.settings.company)}">
    <label>Tagline</label><input name="tagline" value="${esc(db.settings.tagline)}">
-   <label>Homepage hero title</label><input name="heroTitle" value="${esc(db.settings.heroTitle)}">
-   <label>Homepage hero text</label><textarea name="heroText">${esc(db.settings.heroText)}</textarea>
-   <label>About page text</label><textarea name="about">${esc(db.pages.about)}</textarea>
-   <label>Founder & CEO text (blank until owner adds it)</label><textarea name="founder">${esc(db.pages.founder)}</textarea>
-   <p><button class="btn">Publish content</button></p></form>`;
+   <label>WhatsApp number (international, digits only)</label><input name="whatsapp" value="${esc(db.settings.whatsapp)}">
+   <label>Public email (blank until owner adds)</label><input name="email" value="${esc(db.settings.email||'')}">
+   <label>Address (blank until owner adds)</label><input name="address" value="${esc(db.settings.address||'')}">
+   <label>SEO title</label><input name="seoTitle" value="${esc(db.settings.seoTitle||'')}">
+   <label>SEO description</label><textarea name="seoDescription">${esc(db.settings.seoDescription||'')}</textarea>
+   <p><button class="btn small">Save settings</button></p></form>
+  <div class="card" style="margin-top:1.2rem"><h3>Security &amp; backend status</h3>
+   <p><span class="demo-flag">Demo mode</span> Authentication, database and payments are not connected yet.</p>
+   <p class="sub">Production path: owner creates a free Supabase project, runs the SQL migrations in the repository, and sets his own Super Admin password. No secret keys are stored in this website. Payment gateways (JazzCash/Easypaisa merchant APIs) connect only with official credentials — manual confirmation until then.</p>
+   <div class="row"><button class="btn small navy" id="exportBtn">Export demo data (JSON)</button>
+   <button class="btn small ghost" id="resetBtn">Reset demo data</button></div></div>`;
  }
- if(route==='services'||route==='products'||route==='pricing'){
-  const list=db[route];
-  return `<h2 class="sec">${route[0].toUpperCase()+route.slice(1)}</h2>
-  ${table(['Name','Brand / Period','Price',''],list.map((x,i)=>`<tr><td>${esc(x.name)}</td>
-   <td>${esc(x.brand||x.period||'')}</td><td>${x.price?'Rs '+esc(x.price):'Ask on WhatsApp'}</td>
-   <td><button class="btn small ghost del" data-k="${route}" data-i="${i}">Delete</button></td></tr>`))}
-  <form class="form addForm" data-k="${route}" style="margin-top:1rem"><h3>Add ${route.slice(0,-1)}</h3>
-   <label>Name</label><input name="name" required>
-   ${route!=='pricing'?`<label>Brand</label><select name="brand">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>`
-    :'<label>Period</label><input name="period" value="month">'}
-   <label>Price in Rs (blank = ask on WhatsApp)</label><input name="price" type="number" min="0">
-   <label>Description</label><textarea name="desc"></textarea>
-   <p><button class="btn small">Add</button></p></form>`;
- }
- if(route==='inventory'){
-  return `<h2 class="sec">Inventory</h2><p class="sub">Stock is managed live in each brand store admin (RONAQ MART / CREATIVE). Company-level products:</p>
-  ${table(['Product','Brand','Stock'],db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.brand)}</td><td>${p.stock??0}</td></tr>`))}`;
- }
- if(route==='orders')return `<h2 class="sec">Orders <span class="pill demo">DEMO</span></h2>`+
-  table(['Order','Customer','Brand','Total','Status','Date'],d.orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(o.customer)}</td><td>${esc(o.brand)}</td><td>${o.total?'Rs '+o.total:'—'}</td><td><span class="pill">${esc(o.status)}</span></td><td>${esc(o.date)}</td></tr>`));
- if(route==='customers')return `<h2 class="sec">Customers <span class="pill demo">DEMO</span></h2>`+
-  table(['Name','Email','Orders'],d.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.email)}</td><td>${c.orders}</td></tr>`));
- if(route==='projects')return `<h2 class="sec">Projects <span class="pill demo">DEMO</span></h2>`+
-  d.projects.map(p=>`<div class="card"><b>${esc(p.name)}</b> <span class="pill warn">${esc(p.status)}</span>
-   <div class="progress" style="margin-top:.6rem"><i style="width:${p.progress}%"></i></div><p>${p.progress}% — ${esc(p.client)}</p></div>`).join('');
- if(route==='payments')return `<h2 class="sec">Payments</h2><p class="sub">Manual mode only (COD / JazzCash / Easypaisa). Real gateways activate with official merchant credentials — nothing is simulated as paid.</p>`+
-  table(['Reference','Method','Amount','Status'],d.payments.map(p=>`<tr><td>${esc(p.ref)}</td><td>${esc(p.method)}</td><td>${p.amount?'Rs '+p.amount:'—'}</td><td><span class="pill demo">${esc(p.status)}</span></td></tr>`));
- if(route==='staff')return `<h2 class="sec">Team / Staff</h2>
-  <p class="sub">Team members are added here; in production each gets a Supabase Auth account with a role and optional brand scope.</p>`+
-  table(['Name','Role'],d.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td></tr>`))+
-  `<form class="form" id="staffForm" style="margin-top:1rem"><h3>Add team member (demo)</h3>
-   <label>Name</label><input name="name" required>
-   <label>Role</label><select name="role"><option>brand_manager</option><option>staff</option><option>super_admin</option></select>
-   <p><button class="btn small">Add member</button></p></form>`;
- if(route==='profile'){const u=JSON.parse(localStorage.getItem('ronaq_admin')||'{}');
-  return `<h2 class="sec">Admin Profile / Security</h2>
-  <div class="card"><p><b>Email:</b> ${esc(u.email||'')}</p><p><b>Role:</b> ${esc(u.role||'super_admin')}</p>
-  <p><span class="pill demo">DEMO SESSION</span> This login exists only on this device.</p></div>
-  <div class="card" style="margin-top:1rem"><h3>Production security (Supabase)</h3>
-  <ul class="tick"><li>Real email + password via Supabase Auth — owner sets his own password, never invented.</li>
-  <li>Password reset by email; optional two-factor authentication (TOTP).</li>
-  <li>Row Level Security on every table; service-role key server-side only.</li>
-  <li>Activity logs record admin actions.</li></ul>
-  <button class="btn small ghost" id="pwBtn">Change password</button>
-  <button class="btn small ghost" id="tfaBtn">Enable 2FA</button></div>`;}
- if(route==='roles')return `<h2 class="sec">Roles & Permissions</h2>`+
-  table(['Role','Access'],[['Super Admin','Everything'],['Brand Admin','Own brand only'],['Manager','Assigned brands/modules'],
-  ['Staff','Assigned tasks'],['Support Agent','Tickets'],['Partner','Own partnership'],['Affiliate','Own referrals'],
-  ['Customer','Own orders/projects/tickets'],['Student','Own courses/progress']]
-  .map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`))+
-  '<p class="sub">Enforced in production by Supabase Row Level Security (see backend migrations).</p>';
- const reqMap={partners:'partners',affiliate:'affiliates',franchise:'franchises',careers:'applications',tickets:'tickets'};
- if(reqMap[route]){const list=d[reqMap[route]];
-  return `<h2 class="sec">${route[0].toUpperCase()+route.slice(1)} requests</h2>`+
-   table(['Name','Phone','Type/City','Message','Status'],list.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.phone)}</td>
-   <td>${esc(r.type||r.city||'')}</td><td>${esc(r.message||'')}</td><td><span class="pill warn">${esc(r.status||'New')}</span></td></tr>`))+
-   (route==='careers'?'<p class="sub">Publish genuine vacancies from Settings → Jobs in production; no fake jobs are ever shown.</p>':'');}
- if(route==='notifications')return `<h2 class="sec">Notifications</h2>`+
-  d.notifications.map(n=>`<div class="card" style="margin-top:.7rem">${esc(n.text)}</div>`).join('');
- if(route==='seo')return `<h2 class="sec">SEO Settings</h2><form class="form" id="seoForm" style="max-width:none">
-  <label>Site title</label><input name="seoTitle" value="${esc(db.settings.seoTitle)}">
-  <label>Meta description</label><textarea name="seoDescription">${esc(db.settings.seoDescription)}</textarea>
-  <p><button class="btn">Save SEO</button></p></form>`;
- if(route==='reports')return `<h2 class="sec">Reports <span class="pill demo">DEMO</span></h2>
-  <div class="stats"><div class="stat"><b>${d.orders.length}</b><span>Orders</span></div>
-  <div class="stat"><b>${d.tickets.length}</b><span>Tickets</span></div>
-  <div class="stat"><b>${d.applications.length}</b><span>Applications</span></div>
-  <div class="stat"><b>${d.partners.length+d.affiliates.length+d.franchises.length}</b><span>Partner / affiliate / franchise leads</span></div></div>
-  <p><button class="btn gold" id="exportBtn">Export demo data (JSON)</button></p>`;
- if(route==='settings')return `<h2 class="sec">Settings</h2>
-  <form class="form" id="settingsForm" style="max-width:none">
-  <label>Company name</label><input name="company" value="${esc(db.settings.company)}">
-  <label>WhatsApp number (digits)</label><input name="whatsapp" value="${esc(db.settings.whatsapp)}">
-  <label>Public email (blank until owner adds)</label><input name="email" value="${esc(db.settings.email)}">
-  <p><button class="btn">Save settings</button></p></form>
-  <div class="card" style="margin-top:1rem"><h3>Danger zone</h3>
-  <button class="btn small ghost" id="resetBtn">Reset demo data</button></div>`;
- if(route==='media')return `<h2 class="sec">Media Manager</h2>
-  <p class="sub">Demo: images preview on this device. Production: Supabase Storage bucket with RLS.</p>
-  <form class="form" id="mediaForm"><label>Upload image</label><input type="file" name="file" accept="image/*">
-  <p><button class="btn small">Add to library</button></p></form>
-  <div class="grid">${(db.media||[]).map(m=>`<div class="card"><img src="${m.data}" style="width:100%;border-radius:10px"><p>${esc(m.name)}</p></div>`).join('')||'<div class="empty">No media yet.</div>'}</div>`;
- if(route==='variants')return `<h2 class="sec">Product Variants</h2>`+
-  table(['Product','Variants'],db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${(p.variants||[]).map(v=>`<span class="tag">${esc(v)}</span>`).join(' ')||'—'}</td></tr>`))+
-  `<form class="form" id="variantForm" style="margin-top:1rem"><h3>Add variant</h3>
-   <label>Product</label><select name="pid">${db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
-   <label>Variant name</label><input name="variant" required><p><button class="btn small">Add variant</button></p></form>`;
- if(route==='cod')return `<h2 class="sec">COD Orders <span class="pill demo">DEMO</span></h2>
-  <p class="sub">Cash on Delivery orders needing confirmation / collection.</p>`+
-  table(['Order','Customer','Total','Status'],d.orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(o.customer)}</td><td>${o.total?'Rs '+o.total:'—'}</td><td><span class="pill warn">${esc(o.status)}</span></td></tr>`));
- if(route==='tasks')return `<h2 class="sec">Projects / Tasks</h2>`+
-  table(['Task','Project','Assignee','Status'],(db.tasks||[]).map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(t.project)}</td><td>${esc(t.assignee)}</td><td><span class="pill warn">${esc(t.status)}</span></td></tr>`))+
-  `<form class="form" id="taskForm" style="margin-top:1rem"><h3>Add task</h3>
-   <label>Title</label><input name="title" required><label>Project</label><input name="project">
-   <label>Assignee</label><input name="assignee"><p><button class="btn small">Add task</button></p></form>`;
- if(route==='commissions')return `<h2 class="sec">Commissions</h2>
-  <p class="sub">Partner/affiliate commissions. Payouts are manual and only marked paid after real transfer confirmation.</p>`+
-  table(['Partner','Rate','Amount','Status'],(db.commissions||[]).map(c=>`<tr><td>${esc(c.partner)}</td><td>${esc(c.rate)}</td><td>Rs ${c.amount}</td><td><span class="pill demo">${esc(c.status)}</span></td></tr>`));
- if(route==='academy')return `<h2 class="sec">Academy — Courses / Students</h2>
-  <h3>Courses</h3>`+table(['Course','Lessons','Price'],(db.courses||[]).map(c=>`<tr><td>${esc(c.name)}</td><td>${c.lessons}</td><td>${c.price?'Rs '+c.price:'Ask on WhatsApp'}</td></tr>`))+
-  `<form class="form" id="courseForm" style="margin-top:1rem"><h3>Add course</h3>
-   <label>Name</label><input name="name" required><label>Lessons</label><input name="lessons" type="number" value="10">
-   <p><button class="btn small">Add course</button></p></form>
-   <h3 style="margin-top:1.6rem">Students & progress</h3>`+
-  (db.students||[]).map(st=>`<div class="card"><b>${esc(st.name)}</b> — ${esc(st.course)}
-   <div class="progress" style="margin-top:.6rem"><i style="width:${st.progress}%"></i></div><p>${st.progress}%</p></div>`).join('');
- if(route==='coupons')return `<h2 class="sec">Coupons</h2>`+
-  table(['Code','Discount','Active'],(db.coupons||[]).map(c=>`<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.discount)}</td><td>${c.active?'Yes':'No'}</td></tr>`))+
-  `<form class="form" id="couponForm" style="margin-top:1rem"><h3>Add coupon</h3>
-   <label>Code</label><input name="code" required><label>Discount</label><input name="discount" required placeholder="10%">
-   <p><button class="btn small">Add coupon</button></p></form>`;
- if(route==='backup')return `<h2 class="sec">Backup / Export</h2>
-  <div class="card"><p>Demo data export downloads everything saved on this device as JSON.
-  Production: Supabase automated backups (paid tier) or scheduled pg_dump; restore tested before launch.</p>
-  <p><button class="btn gold" id="exportBtn2">Export all data (JSON)</button></p>
-  <label>Import JSON backup</label><input type="file" id="importFile" accept="application/json"></div>`;
- if(route==='activity')return `<h2 class="sec">Audit Logs</h2>`+
-  table(['Time','Event'],db.activity.map(a=>`<tr><td>${esc(new Date(a.at).toLocaleString())}</td><td>${esc(a.text)}</td></tr>`));
- return '<div class="empty">Section not found.</div>';
+ return `<div class="empty">Section not found.</div>`;
 }
 function render(){
  db=RonaqDB.load();
  const user=JSON.parse(localStorage.getItem('ronaq_admin')||'null');
- if(!user)return loginView();
- const route=(location.hash.replace('#/','')||'dashboard');
- document.documentElement.dataset.theme=localStorage.getItem('ronaq_theme')||'light';
- $('#root').innerHTML=`<div class="shell">
-  <aside class="side"><a class="logo" href="#/dashboard"><span class="logo-mark">R</span><span>RONAQ<small>ADMIN</small></span></a>
-  <nav>${SECTIONS.map(s=>`<a href="#/${s[0]}" class="${s[0]===route?'on':''}">${s[1]}</a>`).join('')}</nav>
-  <p style="padding:.8rem"><button class="btn small gold" id="themeBtn">🌙 Theme</button>
-  <button class="btn small ghost" id="logout" style="color:#fff">Logout</button></p></aside>
-  <main class="main"><div class="topbar" style="border-radius:10px">Signed in as ${esc(user.email)} • <b>DEMO MODE</b> — real auth via Supabase in production</div>
-  <div style="margin-top:1.2rem">${section(route)}</div></main></div>`;
- $('#logout').onclick=()=>{localStorage.removeItem('ronaq_admin');render();};
+ if(!user){loginView();return;}
+ const route=(location.hash.replace('#/','')||'dashboard').split('/')[0];
+ $('#app').innerHTML=`<div class="admin-shell">
+  <aside class="side">
+   <a class="logo" href="#/dashboard"><span class="logo-mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+   <div class="who">Super Admin · ${esc(user.email)}<br><span class="demo-flag">Demo mode</span></div>
+   <button class="iconbtn burger" id="sideBurger" aria-label="Menu">☰</button>
+   <nav id="sideNav">${NAV.map(g=>`<h5>${g[0]}</h5>`+g[1].map(s=>
+    `<a href="#/${s[0]}" class="${s[0]===route?'on':''}">${s[1]}</a>`).join('')).join('')}</nav>
+  </aside>
+  <main class="main">
+   <div class="top"><div><div class="kicker">RONAQ COMPANY — Parent Corporation</div>
+   <h1 style="font-size:1.9rem;font-weight:900">${esc(TITLES[route]||'Dashboard')}</h1></div>
+   <div class="row"><button class="iconbtn" id="themeBtn" title="Light / dark">🌙</button>
+   <a class="btn small ghost" href="https://ronaq-company.vercel.app" target="_blank" rel="noopener">Public website ↗</a>
+   <button class="btn small" id="logoutBtn">Logout</button></div></div>
+   ${section(route)}
+  </main></div>`;
+ const sb=$('#sideBurger');if(sb)sb.onclick=()=>$('#sideNav').classList.toggle('open');
  $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);};
- document.querySelectorAll('.brandForm').forEach(f=>f.onsubmit=e=>{e.preventDefault();
-  const fd=new FormData(f),b=db.brands[+f.dataset.i];
-  Object.assign(b,{name:fd.get('name'),category:fd.get('category'),desc:fd.get('desc'),
-   url:fd.get('url'),active:!!fd.get('active')});
-  RonaqDB.log(db,'Brand updated: '+b.name);save('Brand saved — public site updated.');render();});
- const cf=$('#contentForm');if(cf)cf.onsubmit=e=>{e.preventDefault();const fd=new FormData(cf);
-  db.settings.tagline=fd.get('tagline');db.settings.heroTitle=fd.get('heroTitle');
-  db.settings.heroText=fd.get('heroText');db.pages.about=fd.get('about');db.pages.founder=fd.get('founder');
-  RonaqDB.log(db,'Content published');save('Content published to public site.');};
- document.querySelectorAll('.addForm').forEach(f=>f.onsubmit=e=>{e.preventDefault();
-  const fd=new FormData(f),k=f.dataset.k;
-  db[k].unshift({id:Date.now(),name:fd.get('name'),brand:fd.get('brand')||'',period:fd.get('period')||'',
-   price:fd.get('price'),desc:fd.get('desc'),features:[],stock:0});
-  RonaqDB.log(db,'Added '+k.slice(0,-1)+': '+fd.get('name'));save('Added.');render();});
- document.querySelectorAll('.del').forEach(b=>b.onclick=()=>{
-  if(!confirm('Delete this item?'))return;db[b.dataset.k].splice(+b.dataset.i,1);save('Deleted.');render();});
- const sf=$('#seoForm');if(sf)sf.onsubmit=e=>{e.preventDefault();const fd=new FormData(sf);
-  db.settings.seoTitle=fd.get('seoTitle');db.settings.seoDescription=fd.get('seoDescription');save('SEO saved.');};
- const set=$('#settingsForm');if(set)set.onsubmit=e=>{e.preventDefault();const fd=new FormData(set);
-  db.settings.company=fd.get('company');db.settings.whatsapp=fd.get('whatsapp');db.settings.email=fd.get('email');
-  save('Settings saved.');};
- const ex=$('#exportBtn');if(ex)ex.onclick=()=>{
-  const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db,null,2));
-  a.download='ronaq-company-demo-data.json';a.click();};
- const mf=$('#mediaForm');if(mf)mf.onsubmit=e=>{e.preventDefault();const f=new FormData(mf).get('file');
-  if(!f||!f.size)return toast('Choose an image first.');
-  const r=new FileReader();r.onload=()=>{db.media=db.media||[];db.media.unshift({name:f.name,data:r.result});
-   RonaqDB.save(db);toast('Media added.');render();};r.readAsDataURL(f);};
- const vf=$('#variantForm');if(vf)vf.onsubmit=e=>{e.preventDefault();const fd=new FormData(vf);
-  const p=db.products.find(x=>x.id==fd.get('pid'));p.variants=p.variants||[];p.variants.push(fd.get('variant'));
-  save('Variant added.');render();};
- const tkf=$('#taskForm');if(tkf)tkf.onsubmit=e=>{e.preventDefault();const fd=new FormData(tkf);
-  db.tasks=db.tasks||[];db.tasks.unshift({id:Date.now(),title:fd.get('title'),project:fd.get('project'),assignee:fd.get('assignee'),status:'Open'});
-  save('Task added.');render();};
- const crf=$('#courseForm');if(crf)crf.onsubmit=e=>{e.preventDefault();const fd=new FormData(crf);
-  db.courses=db.courses||[];db.courses.unshift({id:Date.now(),name:fd.get('name'),lessons:+fd.get('lessons'),brand:'academy',price:''});
-  save('Course added.');render();};
- const cpf=$('#couponForm');if(cpf)cpf.onsubmit=e=>{e.preventDefault();const fd=new FormData(cpf);
-  db.coupons=db.coupons||[];db.coupons.unshift({id:Date.now(),code:fd.get('code').toUpperCase(),discount:fd.get('discount'),active:true});
-  save('Coupon added.');render();};
- const ex2=$('#exportBtn2');if(ex2)ex2.onclick=()=>{
-  const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db,null,2));
-  a.download='ronaq-company-backup.json';a.click();};
- const imp=$('#importFile');if(imp)imp.onchange=()=>{const f=imp.files[0];if(!f)return;
-  f.text().then(t=>{try{db=JSON.parse(t);RonaqDB.save(db);toast('Backup imported.');render();}
-  catch(err){toast('Invalid backup file.');}});};
- const stf=$('#staffForm');if(stf)stf.onsubmit=e=>{e.preventDefault();const fd=new FormData(stf);
-  db.demoData.staff.push({id:Date.now(),name:fd.get('name'),role:fd.get('role')});
-  RonaqDB.log(db,'Team member added: '+fd.get('name'));save('Team member added.');render();};
- const pw=$('#pwBtn');if(pw)pw.onclick=()=>toast('Password change activates with Supabase Auth — owner sets his own password.');
- const tfa=$('#tfaBtn');if(tfa)tfa.onclick=()=>toast('2FA activates with Supabase Auth in production.');
- const rs=$('#resetBtn');if(rs)rs.onclick=()=>{if(confirm('Reset all demo data?')){RonaqDB.reset();render();toast('Demo data reset.');}};
+ $('#logoutBtn').onclick=()=>{localStorage.removeItem('ronaq_admin');location.hash='';render();};
+ bind(route);
 }
-addEventListener('hashchange',render);render();
-</script></body></html>
+function bind(route){
+ document.querySelectorAll('.div-form').forEach(f=>f.onsubmit=e=>{
+  e.preventDefault();const fd=new FormData(f);db=RonaqDB.load();
+  const b=db.brands.find(x=>x.id===f.dataset.id);if(!b)return;
+  b.name=fd.get('name');b.category=fd.get('category');b.tagline=fd.get('tagline');
+  b.desc=fd.get('desc');b.icon=fd.get('icon')||b.icon;b.color=fd.get('color');
+  b.url=fd.get('url');b.active=!!fd.get('active');
+  b.services=String(fd.get('services')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  RonaqDB.log(db,'Division updated: '+b.name);save(b.name+' saved.');render();});
+ const add=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();
+  db=RonaqDB.load();fn(new FormData(f));save('Saved.');render();};};
+ add('#svcForm',fd=>{db.services.push({id:Date.now(),brand:fd.get('brand'),name:fd.get('name'),
+  desc:fd.get('desc'),price:fd.get('price'),unit:fd.get('unit')});
+  RonaqDB.log(db,'Service added: '+fd.get('name'));});
+ add('#prodForm',fd=>{db.products.push({id:Date.now(),brand:'mart',name:fd.get('name'),
+  category:fd.get('category'),price:fd.get('price'),stock:+fd.get('stock')||0,
+  desc:fd.get('desc'),url:'',variants:[]});
+  RonaqDB.log(db,'MART product added: '+fd.get('name'));});
+ add('#clientForm',fd=>db.demoData.customers.push({id:Date.now(),name:fd.get('name'),
+  email:fd.get('email'),orders:0}));
+ add('#projForm',fd=>db.demoData.projects.push({id:Date.now(),name:fd.get('name'),
+  brand:fd.get('brand'),client:fd.get('client'),progress:+fd.get('progress')||0,status:'In Progress'}));
+ add('#empForm',fd=>db.demoData.staff.push({id:Date.now(),name:fd.get('name'),
+  role:fd.get('role'),department:fd.get('department')}));
+ add('#deptForm',fd=>{db.departments=db.departments||[];
+  db.departments.push({id:Date.now(),name:fd.get('name'),division:fd.get('division')});});
+ add('#newsForm',fd=>{db.news.unshift({title:fd.get('title'),body:fd.get('body'),
+  date:new Date().toISOString().slice(0,10)});RonaqDB.log(db,'News published: '+fd.get('title'));});
+ add('#jobForm',fd=>db.jobs.unshift({title:fd.get('title'),brand:fd.get('brand'),desc:fd.get('desc')}));
+ add('#priceForm',fd=>db.pricing.push({id:Date.now(),name:fd.get('name'),price:fd.get('price'),
+  period:fd.get('period'),featured:false,
+  features:String(fd.get('features')||'').split(',').map(s=>s.trim()).filter(Boolean)}));
+ add('#courseForm',fd=>db.courses.push({id:Date.now(),brand:'academy',name:fd.get('name'),
+  lessons:+fd.get('lessons')||0,price:fd.get('price')}));
+ add('#contentForm',fd=>{db.settings.tagline=fd.get('tagline');db.settings.heroText=fd.get('heroText');
+  db.company=db.company||{};db.company.intro=fd.get('intro');db.company.vision=fd.get('vision');
+  db.company.mission=fd.get('mission');db.company.leadership=fd.get('leadership');
+  db.company.history=fd.get('history');
+  db.company.values=String(fd.get('values')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  db.pages.founder=fd.get('founder');RonaqDB.log(db,'Company content updated');});
+ add('#settingsForm',fd=>{['company','tagline','whatsapp','email','address','seoTitle','seoDescription']
+  .forEach(k=>db.settings[k]=fd.get(k));RonaqDB.log(db,'Settings updated');});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+  const [kind,id]=b.dataset.del.split(':');db=RonaqDB.load();
+  if(kind==='news'||kind==='jobs')db[kind].splice(+id,1);
+  else db[kind]=db[kind].filter(x=>String(x.id)!==id);
+  RonaqDB.log(db,'Deleted from '+kind);save('Deleted.');render();});
+ const ex=$('#exportBtn');
+ if(ex)ex.onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='ronaq-company-demo-data.json';a.click();};
+ const rs=$('#resetBtn');
+ if(rs)rs.onclick=()=>{if(confirm('Reset all demo data on this device?')){
+  RonaqDB.reset();db=RonaqDB.load();save('Demo data reset.');render();}};
+}
+window.addEventListener('hashchange',render);
+render();
+</script>
+</body></html>
