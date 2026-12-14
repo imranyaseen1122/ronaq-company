@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RONAQ COMPANY — One Company. Many Brands.</title>
+<meta name="description" content="RONAQ COMPANY is a multi-business company platform bringing Ronaq Deals, Ronaq Digital, Ronaq Agency and future brands together under one premium ecosystem.">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<style>
+:root{--red:#c8102e;--red2:#8f0a20;--bg:#ffffff;--bg2:#f6f6f7;--card:#ffffff;--ink:#111114;--muted:#5b5b63;--line:#e6e6ea;--black:#0c0c0e;--shadow:0 18px 45px rgba(0,0,0,.10)}
+[data-theme="dark"]{--bg:#0c0c0e;--bg2:#141417;--card:#17171b;--ink:#f5f5f7;--muted:#a7a7b0;--line:#26262c;--shadow:0 18px 45px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;transition:background .3s,color .3s}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:18px;height:68px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.14em;font-size:17px}
+.logo .mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;box-shadow:var(--shadow)}
+.logo small{display:block;font-size:9px;letter-spacing:.34em;color:var(--red);font-weight:700}
+nav.main{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav.main a{padding:8px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+nav.main a:hover,nav.main a.on{color:var(--red);background:var(--bg2)}
+.iconbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);width:40px;height:40px;border-radius:11px;cursor:pointer;font-size:17px}
+.burger{display:none}
+.btn{display:inline-block;padding:13px 26px;border-radius:12px;font-weight:700;font-size:15px;border:1px solid transparent;cursor:pointer;transition:.2s}
+.btn.red{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}
+.btn.red:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.btn.ghost{border-color:var(--line);background:var(--card);color:var(--ink)}
+.hero{background:radial-gradient(900px 420px at 85% -10%,rgba(200,16,46,.28),transparent 60%),linear-gradient(160deg,var(--black),#1b1b20);color:#fff;padding:84px 0 72px}
+.hero .kicker{color:#ff5c74;letter-spacing:.32em;font-size:12px;font-weight:800}
+.hero h1{font-size:clamp(36px,6vw,62px);line-height:1.08;margin:14px 0;font-weight:900}
+.hero h1 span{color:var(--red)}
+.hero p{max-width:640px;color:#cfcfd6;font-size:17px}
+.hero .cta{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap}
+section{padding:64px 0}
+section.alt{background:var(--bg2)}
+h2.title{font-size:clamp(26px,4vw,38px);font-weight:900;margin-bottom:8px}
+h2.title span{color:var(--red)}
+.sub{color:var(--muted);max-width:680px;margin-bottom:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:var(--shadow)}
+.card .tag{display:inline-block;background:rgba(200,16,46,.1);color:var(--red);font-size:11px;font-weight:800;letter-spacing:.14em;padding:4px 10px;border-radius:99px;margin-bottom:12px}
+.card h3{font-size:20px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:14.5px}
+.card ul{margin:12px 0 0 18px;color:var(--muted);font-size:14px}
+.card .go{margin-top:18px;display:inline-block;font-weight:700;color:var(--red)}
+.empty{border:1.5px dashed var(--line);border-radius:18px;padding:44px 26px;text-align:center;color:var(--muted);background:var(--card)}
+.empty b{color:var(--ink);display:block;font-size:18px;margin-bottom:6px}
+.ph{background:rgba(200,16,46,.07);border:1px dashed rgba(200,16,46,.4);border-radius:12px;padding:14px 16px;color:var(--muted);font-size:14px;margin:10px 0}
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{font-size:13px;font-weight:700;display:block;margin:14px 0 5px}
+input,textarea,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:12px}
+.faq summary{font-weight:700;cursor:pointer}
+.faq p{color:var(--muted);margin-top:8px;font-size:14.5px}
+.legal h3{margin:22px 0 6px}.legal p,.legal li{color:var(--muted);font-size:15px}.legal ul{margin-left:20px}
+.draft{display:inline-block;background:#fff3cd;color:#7a5b00;border:1px solid #e6cf7a;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;margin-bottom:18px}
+[data-theme="dark"] .draft{background:#3a3005;color:#ffd94d}
+footer{background:var(--black);color:#cfcfd6;padding:54px 0 30px}
+footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:30px}
+footer h4{color:#fff;margin-bottom:12px;font-size:14px;letter-spacing:.12em}
+footer a{display:block;padding:4px 0;font-size:14px}
+footer a:hover{color:#ff5c74}
+.copy{border-top:1px solid #26262c;margin-top:36px;padding-top:20px;font-size:13px;color:#8b8b94;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.wa{position:fixed;right:18px;bottom:18px;z-index:60;background:#25d366;color:#fff;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;box-shadow:var(--shadow)}
+.page{display:none}.page.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:36px}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:20px}
+.stat b{font-size:30px;color:#fff}.stat span{display:block;color:#b9b9c2;font-size:13px}
+@media(max-width:860px){nav.main{display:none;position:absolute;top:68px;left:0;right:0;background:var(--bg);flex-direction:column;padding:14px 20px;border-bottom:1px solid var(--line)}nav.main.open{display:flex}.burger{display:block;margin-left:auto}form .row{grid-template-columns:1fr}.hero{padding:56px 0 48px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="logo" href="#home"><span class="mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+<button class="iconbtn burger" id="burger" aria-label="Menu">☰</button>
+<nav class="main" id="mainNav">
+<a href="#home">Home</a><a href="#about">About</a><a href="#businesses">Businesses</a><a href="#brands">Brands</a><a href="#services">Services</a><a href="#marketplace">Marketplace</a><a href="#news">News</a><a href="#careers">Careers</a><a href="#contact">Contact</a><a href="admin.html">Login</a>
+</nav>
+<button class="iconbtn" id="themeBtn" aria-label="Dark mode">🌙</button>
+</div></header>
+
+<main id="app"></main>
+
+<footer><div class="wrap">
+<div class="cols">
+<div><a class="logo" href="#home" style="color:#fff"><span class="mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+<p style="font-size:14px;margin-top:14px">One company. Many brands. A premium ecosystem for shopping, digital services and future businesses.</p></div>
+<div><h4>COMPANY</h4><a href="#about">About Company</a><a href="#founder">Founder &amp; CEO</a><a href="#businesses">Our Businesses</a><a href="#future">Future Projects</a><a href="#investors">Investors &amp; Partnerships</a></div>
+<div><h4>BRANDS</h4><a href="https://ronaq-deals.vercel.app" target="_blank" rel="noopener">Ronaq Deals</a><a href="https://ronaq-digital.vercel.app" target="_blank" rel="noopener">Ronaq Digital</a><a href="#brands">Ronaq Agency</a><a href="#marketplace">Marketplace</a></div>
+<div><h4>SUPPORT</h4><a href="#help">Help &amp; Support</a><a href="#reviews">Customer Reviews</a><a href="#careers">Careers</a><a href="#news">News &amp; Updates</a><a href="#contact">Contact Us</a></div>
+<div><h4>LEGAL</h4><a href="#privacy">Privacy Policy</a><a href="#terms">Terms &amp; Conditions</a><a href="#refund">Refund Policy</a><a href="#shipping">Shipping Policy</a><a href="#vendor-agreement">Vendor Agreement</a><a href="#affiliate-terms">Affiliate Terms</a></div>
+<div><h4>CONTACT</h4><a href="https://wa.me/923372856143" target="_blank" rel="noopener">WhatsApp: +92 337 2856143</a><p style="font-size:14px">Social media links will be added here by the admin.</p></div>
+</div>
+<div class="copy"><span>© 2026 RONAQ COMPANY. All rights reserved.</span><span>Your Growth, Our Mission.</span></div>
+</div></footer>
+<a class="wa" href="https://wa.me/923372856143" target="_blank" rel="noopener" aria-label="WhatsApp">✆</a>
+
+<script>
+const WA="https://wa.me/923372856143";
+const brands=[
+{name:"RONAQ DEALS",cat:"Online Shopping",url:"https://ronaq-deals.vercel.app",desc:"Online shopping in Pakistan with honest prices, cash on delivery and delivery across the country.",items:["Electronics","Fashion","Home & Kitchen","Beauty & Personal Care","Mobile Accessories","Sports & Fitness","Toys & Gifts"]},
+{name:"RONAQ DIGITAL",cat:"Digital Services",url:"https://ronaq-digital.vercel.app",desc:"Digital services for creators and businesses — editing, design and complete online setup.",items:["Video Editing","Logo & Post Design","TikTok & Facebook Setup","Social Media Management","Websites & Digital Services"]},
+{name:"RONAQ AGENCY",cat:"Digital Agency",url:"",desc:"Our digital agency brand. Website link will be added later by the admin.",items:["Digital Agency Services"]}
+];
+function brandCards(){return brands.map(b=>`<div class="card"><span class="tag">${b.cat.toUpperCase()}</span><h3>${b.name}</h3><p>${b.desc}</p><ul>${b.items.map(i=>"<li>"+i+"</li>").join("")}</ul>${b.url?`<a class="go" href="${b.url}" target="_blank" rel="noopener">Visit website →</a>`:`<span class="go" style="color:var(--muted)">Coming soon</span>`}</div>`).join("")}
+function ph(t){return `<div class="ph">${t}</div>`}
+function legal(title,body){return `<section><div class="wrap legal"><span class="draft">DRAFT TEMPLATE — requires review before publication. This is not legal advice.</span><h2 class="title">${title}</h2>${body}</div></section>`}
+const pages={
+home:`<div class="hero"><div class="wrap"><div class="kicker">RONAQ COMPANY</div><h1>One Company.<br>Many <span>Brands.</span></h1><p>A premium multi-business ecosystem bringing online shopping, digital services, an agency and future ventures together under one trusted name.</p><div class="cta"><a class="btn red" href="#brands">Explore Our Brands</a><a class="btn ghost" href="#marketplace">Visit Marketplace</a></div>
+<div class="stats"><div class="stat"><b>2</b><span>Live brand websites</span></div><div class="stat"><b>76</b><span>Products on Ronaq Deals</span></div><div class="stat"><b>16</b><span>Services on Ronaq Digital</span></div><div class="stat"><b>1</b><span>WhatsApp support line</span></div></div></div></div>
+<section><div class="wrap"><h2 class="title">Our <span>Brands</span></h2><p class="sub">Every Ronaq brand runs on its own website, connected through this company platform.</p><div class="grid">${brandCards()}</div></div></section>
+<section class="alt"><div class="wrap"><h2 class="title">Why <span>RONAQ</span></h2><p class="sub">Built step by step, honestly — real stores, real services, real support.</p><div class="grid">
+<div class="card"><h3>🛍️ Shopping</h3><p>Products with clear prices, cash on delivery, JazzCash and Easypaisa, and delivery across Pakistan.</p></div>
+<div class="card"><h3>💻 Digital Services</h3><p>Video editing, logo design, account setup and social media management — details and price confirmed on WhatsApp.</p></div>
+<div class="card"><h3>🤝 Support</h3><p>Talk to us directly on WhatsApp at +92 337 2856143 for orders, services and questions.</p></div>
+<div class="card"><h3>🚀 Future Businesses</h3><p>New brands and ventures will join this ecosystem as they launch. Nothing is announced before it is real.</p></div>
+</div></div></section>`,
+about:`<section><div class="wrap"><h2 class="title">About <span>RONAQ COMPANY</span></h2><p class="sub">RONAQ COMPANY is a multi-business company platform that brings multiple brands, digital services, e-commerce and future business projects together under one central ecosystem.</p>
+<h3>Company Overview</h3><p class="sub">Our live brands today are Ronaq Deals (online shopping) and Ronaq Digital (digital services), with Ronaq Agency and future businesses to follow.</p>
+<h3>Mission &amp; Vision</h3>${ph("Editable by admin: add the company mission and vision here.")}
+<h3>Our History</h3>${ph("Editable by admin: company history will be added here. Nothing is invented.")}
+<h3>Leadership</h3>${ph("Editable by admin: leadership information will be added here.")}
+<h3>Business Strategy &amp; Future Goals</h3>${ph("Editable by admin: strategy, values and future goals will be added here.")}
+</div></section>`,
+businesses:`<section><div class="wrap"><h2 class="title">Our <span>Businesses</span></h2><p class="sub">The businesses running under RONAQ COMPANY today.</p><div class="grid">${brandCards()}</div></div></section>`,
+brands:`<section><div class="wrap"><h2 class="title">Our <span>Brands</span></h2><p class="sub">Brands are managed from the admin dashboard — new brands can be added, edited, activated or deactivated.</p><div class="grid">${brandCards()}</div></div></section>`,
+services:`<section><div class="wrap"><h2 class="title">Our <span>Services</span></h2><p class="sub">Digital services are provided through Ronaq Digital. Price and details are confirmed on WhatsApp before any work starts.</p><div class="grid">
+${["Short & Long Video Editing","Logo Design","Post & Banner Design","TikTok Account Setup","Facebook Page Setup","Complete Account Setup","Social Media Management","Digital Marketing Course","Create a New Website"].map(s=>`<div class="card"><h3>${s}</h3><p>Available through Ronaq Digital.</p><a class="go" href="https://ronaq-digital.vercel.app" target="_blank" rel="noopener">See on Ronaq Digital →</a></div>`).join("")}
+</div></div></section>`,
+future:`<section><div class="wrap"><h2 class="title">Future <span>Projects</span></h2><p class="sub">Upcoming brands and business ventures will be announced here when they are ready.</p><div class="empty"><b>No future project announced yet</b>New ventures will appear here after admin approval. We do not announce projects before they exist.</div></div></section>`,
+news:`<section><div class="wrap"><h2 class="title">News &amp; <span>Updates</span></h2><p class="sub">Company news, announcements and brand launches, published by the admin.</p><div class="empty"><b>No news published yet</b>Announcements will appear here. The admin can publish news from the dashboard.</div></div></section>`,
+contact:`<section><div class="wrap"><h2 class="title">Contact <span>Us</span></h2><p class="sub">The fastest way to reach us is WhatsApp: <a href="${WA}" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">+92 337 2856143</a></p>
+<div class="card" style="max-width:640px"><form id="contactForm"><div class="row"><div><label>Your name</label><input required name="name" placeholder="Full name"></div><div><label>Phone / WhatsApp</label><input required name="phone" placeholder="03xx xxxxxxx"></div></div>
+<label>Subject</label><select name="subject"><option>Order question</option><option>Digital service</option><option>Partnership</option><option>Other</option></select>
+<label>Message</label><textarea required name="message" rows="4" placeholder="Write your message"></textarea>
+<p style="margin-top:16px"><button class="btn red" type="submit">Send on WhatsApp</button></p>
+<p style="color:var(--muted);font-size:13px;margin-top:10px">This opens WhatsApp with your message ready — you press send yourself. Nothing is sent automatically.</p></form></div></div></section>`,
+founder:`<section><div class="wrap"><h2 class="title">Founder &amp; <span>CEO</span></h2><p class="sub">This page is managed by the Super Admin. Personal information is added only by the founder.</p>
+<div class="empty"><b>Profile to be added by admin</b>Founder name, photo, biography, vision, mission and personal message will appear here once added from the admin dashboard.</div>
+${ph("Editable fields (admin): Founder Name · Profile Picture · Biography · Professional Introduction · Vision · Mission · Company Role · Personal Message")}
+</div></section>`,
+investors:`<section><div class="wrap"><h2 class="title">Investors &amp; <span>Partnerships</span></h2><p class="sub">We welcome genuine business partnerships. All terms are discussed and agreed in writing before anything starts.</p>
+<div class="grid"><div class="card"><h3>Business Partnerships</h3><p>Partner with our brands in shopping, digital services or future ventures.</p></div>
+<div class="card"><h3>Become a Partner</h3><p>Send a partnership inquiry on WhatsApp and tell us about your business.</p><a class="go" href="${WA}" target="_blank" rel="noopener">Send inquiry →</a></div>
+<div class="card"><h3>Investment Information</h3><p>Investment information and terms are editable by admin. We do not promise returns or guarantees.</p></div></div></div></section>`,
+careers:`<section><div class="wrap"><h2 class="title">Careers</h2><p class="sub">Only genuine vacancies published by the Super Admin appear here.</p><div class="empty"><b>No open positions right now</b>When a real vacancy opens, it will be listed here with an online application form.</div></div></section>`,
+reviews:`<section><div class="wrap"><h2 class="title">Customer <span>Reviews</span></h2><p class="sub">Only genuine, admin-approved customer reviews are shown. We never publish fake reviews or ratings.</p><div class="empty"><b>No reviews published yet</b>Approved customer reviews will appear here.</div></div></section>`,
+help:`<section><div class="wrap"><h2 class="title">Help &amp; <span>Support</span></h2><p class="sub">Need help with an order or a service? Message us on WhatsApp at +92 337 2856143.</p><div class="faq">
+<details><summary>How do I order from Ronaq Deals?</summary><p>Open ronaq-deals.vercel.app, choose a product and press Order, or message us on WhatsApp. Cash on delivery, JazzCash and Easypaisa are available. Delivery is free above Rs 5,000.</p></details>
+<details><summary>How do digital services work?</summary><p>Choose a service on Ronaq Digital and confirm details and price on WhatsApp. Digital services are paid in advance by JazzCash or Easypaisa; there is no cash on delivery for digital work.</p></details>
+<details><summary>How do I track my order?</summary><p>Use your order number and phone number on the store website, or ask us on WhatsApp.</p></details>
+<details><summary>Support tickets</summary><p>A full ticket system is planned in a later phase. Until then, WhatsApp is our support channel.</p></details>
+</div></div></section>`,
+marketplace:`<section><div class="wrap"><h2 class="title">Marketplace</h2><p class="sub">Our marketplace today is Ronaq Deals — 76 products across electronics, fashion, home &amp; kitchen, beauty and more, with cash on delivery across Pakistan. A multi-vendor marketplace is planned in a later phase.</p>
+<div class="grid">${brandCards()[0]||""}<div class="card"><span class="tag">COMING IN A LATER PHASE</span><h3>Multi-Vendor Marketplace</h3><p>Approved vendors will be able to sell through RONAQ COMPANY with vendor dashboards, commissions and payouts. Vendor registration is not open yet.</p></div></div>
+<p style="margin-top:26px"><a class="btn red" href="https://ronaq-deals.vercel.app" target="_blank" rel="noopener">Shop on Ronaq Deals</a></p></div></section>`,
+privacy:legal("Privacy Policy",`<h3>What we collect</h3><p>When you place an order or contact us, we receive the details you provide, such as your name, phone number and delivery address, only to complete your order or reply to you.</p><h3>How we use it</h3><ul><li>To process and deliver orders.</li><li>To provide digital services you requested.</li><li>To answer support questions.</li></ul><h3>What we do not do</h3><p>We do not sell your personal information. Payment is manual (cash on delivery, JazzCash, Easypaisa); we never ask for your card PIN or account password.</p><h3>Contact</h3><p>Questions about privacy: WhatsApp +92 337 2856143.</p>`),
+terms:legal("Terms &amp; Conditions",`<h3>Using our websites</h3><p>By using RONAQ COMPANY brand websites you agree to these terms. Product prices and availability can change; the price confirmed at order time applies.</p><h3>Orders</h3><p>Orders are confirmed on WhatsApp or through the store order form. We may cancel an order if stock is unavailable, and will inform you.</p><h3>Digital services</h3><p>Scope, price and delivery time are agreed on WhatsApp before work starts. Advance payment applies as agreed.</p>`),
+refund:legal("Refund Policy",`<h3>Physical products</h3><p>If a product arrives damaged or different from what was ordered, contact us on WhatsApp within 48 hours with photos. Approved cases are replaced or refunded as agreed.</p><h3>Digital services</h3><p>If we cannot deliver the agreed digital service, the advance for the undelivered work is refunded. Completed and delivered digital work is not refundable.</p>`),
+shipping:legal("Shipping Policy",`<h3>Delivery area</h3><p>We deliver across Pakistan through courier partners and our supplier network.</p><h3>Charges</h3><p>Delivery is free on orders above Rs 5,000. Below that, the delivery charge shown at checkout applies.</p><h3>Timing</h3><p>Delivery time depends on your city and courier; we confirm expected timing on WhatsApp after your order.</p>`),
+"vendor-agreement":legal("Vendor Agreement",`<p>The multi-vendor marketplace is planned for a later phase. Vendor registration is not open yet.</p><h3>Draft terms</h3><ul><li>Vendors require admin approval before selling.</li><li>Commission percentage and payout rules will be set by the Super Admin and agreed in writing.</li><li>Vendors are responsible for genuine products, correct descriptions and timely dispatch.</li></ul>`),
+"affiliate-terms":legal("Affiliate Terms",`<p>The affiliate program is planned for a later phase. Affiliate registration is not open yet.</p><h3>Draft terms</h3><ul><li>Affiliates require admin approval.</li><li>Commission rules and payout thresholds will be set by the Super Admin.</li><li>Fake clicks, self-orders and misleading promotion lead to removal.</li></ul>`)
+};
+function render(){
+ const key=(location.hash||"#home").slice(1);
+ const page=pages[key]||pages.home;
+ document.getElementById("app").innerHTML=`<div class="page on">${page}</div>`;
+ document.querySelectorAll("nav.main a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+key));
+ document.getElementById("mainNav").classList.remove("open");
+ window.scrollTo(0,0);
+ const f=document.getElementById("contactForm");
+ if(f)f.addEventListener("submit",e=>{e.preventDefault();const d=new FormData(f);
+  const text=`Assalam-o-Alaikum, I am ${d.get("name")} (${d.get("phone")}). Subject: ${d.get("subject")}. ${d.get("message")}`;
+  window.open(WA+"?text="+encodeURIComponent(text),"_blank")});
+}
+window.addEventListener("hashchange",render);render();
+const themeBtn=document.getElementById("themeBtn");
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem("ronaq-theme",t);themeBtn.textContent=t==="dark"?"☀️":"🌙"}
+setTheme(localStorage.getItem("ronaq-theme")||"light");
+themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+document.getElementById("burger").onclick=()=>document.getElementById("mainNav").classList.toggle("open");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RONAQ COMPANY — Dashboard</title>
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon-192.png">
+<style>
+:root{--red:#c8102e;--red2:#8f0a20;--bg:#f6f6f7;--card:#fff;--ink:#111114;--muted:#5b5b63;--line:#e6e6ea;--black:#0c0c0e;--shadow:0 14px 36px rgba(0,0,0,.09)}
+[data-theme="dark"]{--bg:#0c0c0e;--card:#17171b;--ink:#f5f5f7;--muted:#a7a7b0;--line:#26262c}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:inherit;text-decoration:none}
+.top{height:64px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px;position:sticky;top:0;z-index:20}
+.mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px}
+.logo{font-weight:800;letter-spacing:.13em}.logo small{display:block;font-size:8.5px;letter-spacing:.32em;color:var(--red)}
+.demo{background:#fff3cd;color:#7a5b00;border:1px solid #e6cf7a;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:800}
+[data-theme="dark"] .demo{background:#3a3005;color:#ffd94d}
+.iconbtn{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);width:38px;height:38px;border-radius:10px;cursor:pointer}
+.layout{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 64px)}
+aside{background:var(--black);color:#cfcfd6;padding:20px 14px}
+aside h5{color:#8b8b94;font-size:11px;letter-spacing:.2em;margin:18px 8px 8px}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;color:#cfcfd6;padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:14.5px;font-weight:600}
+aside button:hover,aside button.on{background:rgba(200,16,46,.22);color:#fff}
+main{padding:28px;max-width:1080px;width:100%}
+h1{font-size:27px;margin-bottom:6px}h1 span{color:var(--red)}
+.sub{color:var(--muted);margin-bottom:24px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.card b{font-size:30px;display:block}.card span{color:var(--muted);font-size:13.5px}
+.card h3{font-size:17px;margin-bottom:7px}.card p{color:var(--muted);font-size:14px}
+.btn{display:inline-block;padding:11px 22px;border-radius:11px;font-weight:700;border:1px solid transparent;cursor:pointer;font:inherit;font-size:14.5px}
+.btn.red{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}.btn.ghost{border-color:var(--line);background:var(--card);color:var(--ink)}
+label{font-size:13px;font-weight:700;display:block;margin:13px 0 5px}
+input,textarea,select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;letter-spacing:.08em}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:36px;text-align:center;color:var(--muted);background:var(--card)}
+.login{max-width:430px;margin:56px auto}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.role{border:1.5px solid var(--line);border-radius:13px;padding:15px;cursor:pointer;background:var(--card);text-align:left;font:inherit;color:var(--ink)}
+.role.on{border-color:var(--red);background:rgba(200,16,46,.06)}
+.role b{display:block}.role span{color:var(--muted);font-size:12.5px}
+.note{background:rgba(200,16,46,.07);border:1px dashed rgba(200,16,46,.4);border-radius:12px;padding:13px 15px;color:var(--muted);font-size:13.5px;margin:14px 0}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),#ff5c74)}
+@media(max-width:820px){.layout{grid-template-columns:1fr}aside{display:flex;flex-wrap:wrap;gap:4px}aside h5{width:100%}aside button{width:auto}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html" style="display:flex;gap:11px;align-items:center"><span class="mark">R</span><span class="logo">RONAQ<small>COMPANY</small></span></a>
+<span class="demo">DEMO MODE — backend not connected yet</span>
+<button class="iconbtn" id="themeBtn" aria-label="Dark mode">🌙</button></div>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem("ronaq-"+k))??d}catch(e){return d}},set(k,v){localStorage.setItem("ronaq-"+k,JSON.stringify(v))}};
+let session=store.get("session",null);
+const themeBtn=$("#themeBtn");
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem("ronaq-theme",t);themeBtn.textContent=t==="dark"?"☀️":"🌙"}
+setTheme(localStorage.getItem("ronaq-theme")||"light");
+themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+function loginView(){
+ $("#app").innerHTML=`<div class="login"><div class="card"><h1>Sign <span>in</span></h1>
+ <p class="sub">Choose your account type. This is a working demo: accounts are saved only in this browser until Supabase is connected. The real Super Admin password will be set by the owner through a secure card — never invented here.</p>
+ <div class="roles" id="roles">
+ ${[["admin","Super Admin","Full company control"],["customer","Customer","Orders, rewards, support"],["vendor","Vendor","Products & earnings"],["affiliate","Affiliate","Referrals & commission"]].map(([r,t,d],i)=>`<button class="role ${i===0?"on":""}" data-role="${r}"><b>${t}</b><span>${d}</span></button>`).join("")}
+ </div>
+ <form id="loginForm"><label>Email</label><input type="email" required id="email" placeholder="you@example.com">
+ <label>Password</label><input type="password" required id="pass" minlength="6" placeholder="Minimum 6 characters">
+ <p style="margin-top:18px"><button class="btn red" style="width:100%">Continue to Dashboard</button></p></form>
+ <p class="note">Demo mode: any email + 6-character password opens the dashboard on this device only. No real account is created and nothing is sent to a server yet.</p>
+ <p><a href="index.html" style="color:var(--red);font-weight:700">← Back to website</a></p></div></div>`;
+ let role="admin";
+ document.querySelectorAll(".role").forEach(b=>b.onclick=()=>{role=b.dataset.role;document.querySelectorAll(".role").forEach(x=>x.classList.toggle("on",x===b))});
+ $("#loginForm").onsubmit=e=>{e.preventDefault();session={role,email:$("#email").value};store.set("session",session);dash("overview")};
+}
+const menus={
+admin:[["Overview","overview"],["Brands","brands"],["Content & Pages","content"],["Founder Profile","founder"],["Orders","orders"],["Customers","customers"],["Vendors","vendors"],["Payments","payments"],["Commissions","commissions"],["Affiliates","affiliates"],["Rewards & Coupons","rewards"],["Support Tickets","tickets"],["Careers","careers"],["News","news"],["Reviews","reviews"],["Analytics","analytics"],["AI Settings","ai"],["Settings","settings"]],
+customer:[["Overview","overview"],["My Orders","orders"],["Order Tracking","tracking"],["Saved Products","saved"],["Reward Points","rewards"],["Support Tickets","tickets"],["Profile","profile"]],
+vendor:[["Overview","overview"],["My Products","products"],["Orders","orders"],["Earnings & Wallet","wallet"],["Payout Requests","payouts"],["Profile","profile"]],
+affiliate:[["Overview","overview"],["Referral Link","referral"],["Clicks & Conversions","clicks"],["Earnings","wallet"],["Payout Requests","payouts"],["Profile","profile"]]
+};
+function submissions(kind){return store.get("sub-"+kind,[])}
+function table(rows,cols){if(!rows.length)return `<div class="empty"><b>Nothing here yet</b>Real records will appear here. Demo submissions from this browser are shown below when available.</div>`;
+ return `<div class="card" style="overflow:auto"><table><tr>${cols.map(c=>"<th>"+c+"</th>").join("")}</tr>${rows.map(r=>"<tr>"+r.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")}</table></div>`}
+function formCard(title,fields,kind,btn){
+ return `<div class="card"><h3>${title}</h3><form data-form="${kind}">${fields.map(([n,l,t])=>`<label>${l}</label>${t==="area"?`<textarea name="${n}" required rows="3"></textarea>`:`<input name="${n}" ${t==="email"?'type="email"':""} required>`}`).join("")}<p style="margin-top:16px"><button class="btn red">${btn}</button></p></form><p class="note">Saved in this browser (demo) and visible in the Super Admin view on this device. Connects to the database in Phase 2.</p></div>`;
+}
+function view(page){
+ const role=session.role;
+ const demoNote=`<p class="note">Demo mode: figures below are placeholders (0 / empty) until the database is connected. No fake sales, orders or earnings are shown as real.</p>`;
+ if(page==="overview"){
+  const stats=role==="admin"?[["Live brands","2"],["Products (Deals)","76"],["Services (Digital)","16"],["Orders (database)","—"]]:
+   role==="customer"?[["My orders","0"],["Reward points","0"],["Coupons","0"],["Open tickets","0"]]:
+   role==="vendor"?[["My products","0"],["Orders","0"],["Available balance","Rs 0"],["Pending balance","Rs 0"]]:
+   [["Referral clicks","0"],["Conversions","0"],["Earnings","Rs 0"],["Pending payout","Rs 0"]];
+  return `<h1>${role==="admin"?"Super Admin":role[0].toUpperCase()+role.slice(1)} <span>Dashboard</span></h1><p class="sub">Signed in as ${session.email} (demo session on this device).</p>${demoNote}
+  <div class="grid">${stats.map(([s,v])=>`<div class="card"><b>${v}</b><span>${s}</span></div>`).join("")}</div>
+  <div class="grid" style="margin-top:16px"><div class="card"><h3>🛍️ Ronaq Deals</h3><p>Online shopping store, live.</p><p style="margin-top:12px"><a class="btn ghost" target="_blank" href="https://ronaq-deals.vercel.app">Open store</a></p></div>
+  <div class="card"><h3>💻 Ronaq Digital</h3><p>Digital services store, live.</p><p style="margin-top:12px"><a class="btn ghost" target="_blank" href="https://ronaq-digital.vercel.app">Open store</a></p></div>
+  <div class="card"><h3>✆ WhatsApp Support</h3><p>+92 337 2856143</p><p style="margin-top:12px"><a class="btn ghost" target="_blank" href="https://wa.me/923372856143">Message</a></p></div></div>`;
+ }
+ if(page==="brands")return `<h1>Brands &amp; <span>Businesses</span></h1><p class="sub">Managed brands. Add/edit/activate controls connect to the database in Phase 2.</p>${table([["RONAQ DEALS","Online Shopping","ronaq-deals.vercel.app","Active"],["RONAQ DIGITAL","Digital Services","ronaq-digital.vercel.app","Active"],["RONAQ AGENCY","Digital Agency","Link to be added","Coming soon"]],["Brand","Category","Website","Status"])}`;
+ if(page==="content")return `<h1>Content &amp; <span>Pages</span></h1><p class="sub">Home, About, Services, Future Projects, Investors, Legal pages — editable content connects in Phase 2. Draft legal templates are already published on the website, clearly labelled.</p>${formCard("Save a content note (demo)",[["page","Page name"],["text","New text","area"]],"content","Save note")}`;
+ if(page==="founder")return `<h1>Founder &amp; <span>CEO Profile</span></h1><p class="sub">Blank until the founder adds real information. Nothing is invented.</p>${formCard("Founder profile (demo save)",[["name","Founder name"],["role","Company role"],["bio","Biography","area"],["vision","Vision","area"],["message","Personal message","area"]],"founder","Save profile draft")}`;
+ if(page==="orders")return `<h1>Orders</h1><p class="sub">Store orders live in the Ronaq Deals / Digital admin panels today. Company-wide order management connects in Phase 3.</p>${table([],["Order","Customer","Brand / Vendor","Total","Payment","Status"])}`;
+ if(page==="tracking")return `<h1>Order <span>Tracking</span></h1><p class="sub">Track a Ronaq Deals order with your order number and phone on the store website.</p><p><a class="btn red" target="_blank" href="https://ronaq-deals.vercel.app">Track on Ronaq Deals</a></p>`;
+ if(page==="customers")return `<h1>Customers</h1><p class="sub">Registered customers appear here after Supabase Auth is connected (Phase 2).</p>${table([],["Name","Email","Orders","Reward points"])}`;
+ if(page==="vendors")return `<h1>Vendors</h1><p class="sub">Vendor approval is required before selling. Registrations from this browser (demo):</p>${table(submissions("vendor").map(s=>[s.name,s.email,s.shop,s.date]),["Name","Email","Shop","Date"])}`;
+ if(page==="products")return `<h1>My <span>Products</span></h1><p class="sub">Add a product draft. It saves in this browser (demo) and needs admin approval before selling.</p>${formCard("Add product draft",[["name","Product name"],["category","Category"],["price","Price (Rs)"],["stock","Stock"]],"product","Save product draft")}<div style="margin-top:16px">${table(submissions("product").map(s=>[s.name,s.category,"Rs "+s.price,s.stock]),["Product","Category","Price","Stock"])}</div>`;
+ if(page==="payments")return `<h1>Payments</h1><p class="sub">Manual payment mode: Cash on Delivery, JazzCash and Easypaisa with manual confirmation. No gateway is connected and no payment is simulated as successful. Real JazzCash/Easypaisa/card gateways need merchant accounts and official API credentials.</p>${table([],["Transaction","Order","Method","Amount","Status"])}`;
+ if(page==="commissions")return `<h1>Commissions</h1><p class="sub">Vendor and affiliate commission percentages are set by the Super Admin (Phase 4).</p>${formCard("Commission rule draft (demo)",[["percent","Commission %"],["applies","Applies to (vendors / affiliates)"]],"commission","Save rule draft")}`;
+ if(page==="affiliates")return `<h1>Affiliates</h1><p class="sub">Affiliate approval required. Registrations from this browser (demo):</p>${table(submissions("affiliate").map(s=>[s.name,s.email,s.date]),["Name","Email","Date"])}`;
+ if(page==="referral")return `<h1>Referral <span>Link</span></h1><p class="sub">Your demo referral link (tracking connects in Phase 4):</p><div class="card"><b style="font-size:16px;word-break:break-all">https://ronaq-deals.vercel.app/?ref=${encodeURIComponent(session.email.split("@")[0])}</b><p style="margin-top:10px">Share this link. Clicks and conversions will be counted after the database is connected — no earnings are promised or shown before real sales.</p></div>`;
+ if(page==="clicks")return `<h1>Clicks &amp; <span>Conversions</span></h1>${demoNote}${table([],["Date","Clicks","Orders","Commission"])}`;
+ if(page==="wallet")return `<h1>Earnings &amp; <span>Wallet</span></h1>${demoNote}<div class="grid"><div class="card"><b>Rs 0</b><span>Total earnings</span></div><div class="card"><b>Rs 0</b><span>Available balance</span></div><div class="card"><b>Rs 0</b><span>Pending balance</span></div></div><p class="note">Money is only shown after real, confirmed sales. Payouts are manual (JazzCash/Easypaisa) after admin approval.</p>`;
+ if(page==="payouts")return `<h1>Payout <span>Requests</span></h1>${formCard("Request payout (demo)",[["amount","Amount (Rs)"],["method","Method (JazzCash / Easypaisa)"],["number","Account number"]],"payout","Submit request")}<div style="margin-top:16px">${table(submissions("payout").map(s=>["Rs "+s.amount,s.method,s.number,s.date]),["Amount","Method","Number","Date"])}</div>`;
+ if(page==="rewards")return `<h1>Rewards &amp; <span>Coupons</span></h1>${demoNote}<div class="grid"><div class="card"><b>0</b><span>Reward points</span></div><div class="card"><b>0</b><span>Active coupons</span></div><div class="card"><h3>Membership</h3><p>Levels and point rules are configured by the Super Admin (Phase 4).</p></div></div>`;
+ if(page==="saved")return `<h1>Saved <span>Products</span></h1><div class="empty"><b>No saved products yet</b>Browse Ronaq Deals and save products you like.</div><p style="margin-top:16px"><a class="btn red" target="_blank" href="https://ronaq-deals.vercel.app">Browse Ronaq Deals</a></p>`;
+ if(page==="tickets")return `<h1>Support <span>Tickets</span></h1><p class="sub">Create a ticket (demo save) or message WhatsApp +92 337 2856143 for a real reply today.</p>${formCard("New support ticket",[["subject","Subject"],["category","Category"],["message","Message","area"]],"ticket","Create ticket")}<div style="margin-top:16px">${table(submissions("ticket").map(s=>[s.subject,s.category,s.date,"Open (demo)"]),["Subject","Category","Date","Status"])}</div>`;
+ if(page==="careers")return `<h1>Careers</h1><p class="sub">No fake jobs. Applications from this browser (demo):</p>${table(submissions("career").map(s=>[s.name,s.email,s.job,s.date]),["Applicant","Email","Job","Date"])}<div style="margin-top:16px">${formCard("Apply / express interest (demo)",[["name","Full name"],["email","Email","email"],["job","Job or skill"],["message","About you","area"]],"career","Submit application")}</div>`;
+ if(page==="news")return `<h1>News &amp; <span>Announcements</span></h1>${formCard("Draft a news post (demo)",[["title","Title"],["category","Category"],["body","Body","area"]],"news","Save draft")}<div style="margin-top:16px">${table(submissions("news").map(s=>[s.title,s.category,s.date,"Draft"]),["Title","Category","Date","Status"])}</div>`;
+ if(page==="reviews")return `<h1>Customer <span>Reviews</span></h1><p class="sub">Only genuine, approved reviews are published. Submissions from this browser (demo):</p>${formCard("Submit a review (demo)",[["name","Your name"],["rating","Rating (1-5)"],["text","Review","area"]],"review","Submit for approval")}<div style="margin-top:16px">${table(submissions("review").map(s=>[s.name,s.rating+" / 5",s.text,"Pending approval"]),["Customer","Rating","Review","Status"])}</div>`;
+ if(page==="analytics")return `<h1>Business <span>Analytics</span></h1>${demoNote}<div class="grid">${[["Visitors","—"],["Brand clicks","—"],["Orders","—"],["Registrations","—"]].map(([s,v])=>`<div class="card"><b>${v}</b><span>${s}</span><div class="bar" style="margin-top:12px"><i style="width:0%"></i></div></div>`).join("")}</div><p class="note">Real analytics connect with the database and privacy-respecting event tracking in Phase 5. Store visitor/WhatsApp counters already run inside each store admin.</p>`;
+ if(page==="ai")return `<h1>AI <span>Settings</span></h1><div class="card"><h3>AI Assistant</h3><p>Not configured yet. The Ronaq Assistant chat already works on both stores with real store data. A company AI chatbot/admin assistant needs a free AI provider key kept private on the server — users never enter API keys.</p></div>`;
+ if(page==="settings")return `<h1>Website <span>Settings</span></h1>${formCard("Settings draft (demo)",[["company","Company name"],["whatsapp","WhatsApp number"],["facebook","Facebook URL (blank until real)"],["instagram","Instagram URL (blank until real)"],["tiktok","TikTok URL (blank until real)"],["youtube","YouTube URL (blank until real)"]],"settings","Save settings draft")}`;
+ if(page==="profile")return `<h1>My <span>Profile</span></h1><p class="sub">Signed in as ${session.email} (${session.role}, demo session).</p>${formCard("Profile details (demo save)",[["name","Full name"],["phone","Phone / WhatsApp"],["address","Address","area"]],"profile","Save profile")}`;
+ return `<h1>${page}</h1>${demoNote}`;
+}
+function dash(page){
+ if(!session)return loginView();
+ const menu=menus[session.role];
+ $("#app").innerHTML=`<div class="layout"><aside><h5>${session.role.toUpperCase()} MENU</h5>
+ ${menu.map(([t,p])=>`<button data-page="${p}" class="${p===page?"on":""}">${t}</button>`).join("")}
+ <h5>ACCOUNT</h5><button id="logout">Sign out</button><button onclick="location.href='index.html'">← Website</button></aside>
+ <main>${view(page)}</main></div>`;
+ document.querySelectorAll("aside [data-page]").forEach(b=>b.onclick=()=>dash(b.dataset.page));
+ $("#logout").onclick=()=>{session=null;store.set("session",null);loginView()};
+ document.querySelectorAll("form[data-form]").forEach(f=>f.onsubmit=e=>{e.preventDefault();
+  const kind=f.dataset.form;const data=Object.fromEntries(new FormData(f).entries());data.date=new Date().toLocaleDateString("en-GB");
+  const arr=submissions(kind);arr.unshift(data);store.set("sub-"+kind,arr);
+  f.innerHTML=`<p><b>Saved (demo).</b> It is now visible in the admin view on this device.</p>`;});
+}
+dash("overview");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
