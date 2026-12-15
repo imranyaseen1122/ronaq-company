@@ -4,7 +4,8 @@
 <meta name="description" content="RONAQ COMPANY is the parent corporation of six independent divisions: RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.">
 <link rel="stylesheet" href="shared/ronaq.css">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="shared/ronaq-data.js"></script></head>
+<script src="shared/ronaq-data.js"></script>
+<script src="shared/ronaq-assistant.js"></script></head>
 <body>
 <div class="topbar" id="announceBar">RONAQ COMPANY &nbsp;•&nbsp; <b>CREATE. INNOVATE. GROW.</b> &nbsp;•&nbsp; A multi-brand digital corporate group</div>
 <header><div class="nav">
@@ -22,7 +23,7 @@
 <p id="footContact">WhatsApp: +92 337 2856143</p><p id="footSocial"></p></div>
 <div><h4>Divisions</h4><span id="footBrands"></span></div>
 <div><h4>Company</h4><a href="#/about">About the Group</a><a href="#/leadership">Vision &amp; Leadership</a><a href="#/portfolio">Portfolio</a><a href="#/news">Company News</a><a href="#/careers">Careers</a><a href="#/partners">Partners</a></div>
-<div><h4>Business</h4><a href="#/services">Services</a><a href="#/pricing">Pricing</a><a href="#/affiliate">Affiliate Program</a><a href="#/franchise">Franchise</a><a href="#/support">Support</a><a href="#/contact">Contact Headquarters</a><a href="#/team">Our Team</a><a href="#/opportunities">Business Opportunities</a></div>
+<div><h4>Business</h4><a href="#/services">Services</a><a href="#/pricing">Pricing</a><a href="#/affiliate">Affiliate Program</a><a href="#/franchise">Franchise</a><a href="#/support">Support</a><a href="#/contact">Contact Headquarters</a><a href="#" data-open-assistant>🤖 Ronaq Assistant</a><a href="#/team">Our Team</a><a href="#/opportunities">Business Opportunities</a></div>
 </div>
 <div class="foot-base"><div class="in">
 <span>© RONAQ COMPANY. Parent corporation — online shopping is operated only by the RONAQ MART division.</span>
@@ -443,10 +444,34 @@ function render(){
     <h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join('')}</section>`;
  }
  else if(route==='contact'){
-  h=formPage('Contact Headquarters','One inquiry reaches the whole group — we route it to the right division. WhatsApp: +92 337 2856143.',
-   `<label>Division</label><select name="division"><option>Not sure — route for me</option>
+  h=`${pageHero('Contact Headquarters','Contact Headquarters','One inquiry reaches the whole group — we route it to the right division. WhatsApp: +92 337 2856143.')}
+   <section class="narrow">
+   <div class="contact-admin-card fade">
+    <h3>👤 Contact Admin</h3>
+    <p>Talk to the admin directly, ask the assistant, or leave a message — the admin sees it in the dashboard.</p>
+    <div class="row">
+     <a class="btn" href="${WA}" target="_blank" rel="noopener">💬 WhatsApp Admin</a>
+     <button type="button" class="btn navy" data-open-assistant>🤖 Ask the Assistant</button>
+     <button type="button" class="btn gold" data-open-assistant="message">✉️ Leave a message</button>
+    </div>
+   </div>
+   <form class="form" data-kind="inquiry"><h3>Send an inquiry</h3>
+    <label>Division</label><select name="division"><option>Not sure — route for me</option>
     ${brands.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select>
-    <label>Subject</label><input name="subject" placeholder="Website, logo, course, partnership…">`,'inquiry');
+    <label>Subject</label><input name="subject" placeholder="Website, logo, course, partnership…">
+    <label>Your name</label><input name="name" required>
+    <label>WhatsApp number</label><input name="phone" required placeholder="03xx xxxxxxx">
+    <label>Email (optional)</label><input name="email" type="email">
+    <label>Message</label><textarea name="message"></textarea>
+    <p><button class="btn">Submit inquiry</button></p>
+    <p class="sub">Submitting saves your inquiry in this demo and opens WhatsApp so you can also send it directly. No payment is taken here.</p></form>
+   <form class="form" data-kind="message" style="margin-top:1.4rem"><h3>✉️ Leave a message for the admin</h3>
+    <label>Your name</label><input name="name" required>
+    <label>WhatsApp number</label><input name="phone" required placeholder="03xx xxxxxxx">
+    <label>Message</label><textarea name="message" required></textarea>
+    <p><button class="btn gold">Send message to admin</button></p>
+    <p class="sub">Saved for the admin dashboard (demo, this device). For a fast reply, use WhatsApp above.</p></form>
+   </section>`;
  }
  /* ---------- RONAQ MART: the ONLY shopping area ---------- */
  else if(route==='mart'){
@@ -647,16 +672,20 @@ function bind(){
  document.querySelectorAll('form[data-kind]').forEach(f=>f.onsubmit=e=>{
   e.preventDefault();
   const fd=new FormData(f),kind=f.dataset.kind;
-  const rec={id:Date.now(),kind,at:new Date().toISOString()};
+  const rec={id:Date.now(),kind,at:new Date().toISOString(),status:'New',read:false};
   fd.forEach((v,k)=>rec[k]=v);
+  if(kind==='message'){rec.division='Contact page';rec.subject='Message for admin';}
   db=RonaqDB.load();
-  if(kind==='inquiry'||kind==='partner'||kind==='affiliate'||kind==='franchise')db.inquiries.unshift(rec);
+  if(kind==='inquiry'||kind==='partner'||kind==='affiliate'||kind==='franchise'||kind==='message')db.inquiries.unshift(rec);
   else if(kind==='ticket')db.demoData.tickets.unshift(rec);
   else if(kind==='application')db.demoData.applications.unshift(rec);
   RonaqDB.log(db,'New '+kind+' inquiry from '+(rec.name||'visitor'));
   RonaqDB.save(db);
-  toast('Thank you — your '+kind+' has been saved (demo). Opening WhatsApp…');
-  setTimeout(()=>window.open(WA,'_blank'),700);
+  if(kind==='message'){
+   toast('Thank you — your message is saved for the admin (demo). For a fast reply, use WhatsApp.');
+  }else{
+   toast('Thank you — your '+kind+' has been saved (demo). Opening WhatsApp…');
+   setTimeout(()=>window.open(WA,'_blank'),700);}
   f.reset();
  });
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{

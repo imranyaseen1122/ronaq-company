@@ -196,3 +196,29 @@ input[type=color]{height:46px;padding:.25rem;cursor:pointer}
 .ads-dots{display:flex;gap:.4rem;justify-content:center;margin:.2rem 0 .6rem}
 .ads-dots button{width:10px;height:10px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}
 .ads-dots button.on{background:var(--red)}
+
+/* Ronaq Assistant + contact-admin (floating, above WhatsApp button) */
+#raBtn{position:fixed;right:18px;bottom:76px;z-index:71;background:linear-gradient(135deg,var(--navy2),var(--navy3));color:#fff;font-weight:800;padding:.8rem 1.15rem;border-radius:999px;border:1.5px solid var(--gold);box-shadow:var(--shadow-lg);cursor:pointer;font-size:.95rem}
+#raPanel{position:fixed;right:14px;bottom:132px;z-index:72;width:min(390px,calc(100vw - 28px));max-height:min(640px,calc(100vh - 150px));display:flex;flex-direction:column;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden}
+#raPanel[hidden]{display:none}
+.ra-head{display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start;padding:.95rem 1.05rem;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff}
+.ra-sub{font-size:.78rem;color:#c6d3f2;margin-top:.25rem;line-height:1.4}
+#raClose{background:transparent;border:0;color:#fff;font-size:1.05rem;cursor:pointer;padding:.2rem .4rem}
+#raMsgs{overflow-y:auto;padding:.9rem;display:flex;flex-direction:column;gap:.6rem;min-height:180px}
+.ra-msg{max-width:88%;padding:.65rem .85rem;border-radius:14px;font-size:.92rem;line-height:1.5;white-space:normal;word-break:break-word}
+.ra-bot{background:var(--bg);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.ra-user{background:var(--navy3);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.ra-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.ra-actions a,.ra-actions button{font-size:.8rem;font-weight:700;padding:.42rem .75rem;border-radius:999px;border:1.5px solid var(--gold);color:var(--text);background:var(--surface);text-decoration:none;cursor:pointer}
+.ra-actions a:hover,.ra-actions button:hover{background:rgba(201,162,39,.15)}
+#raQuick{display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem .9rem;border-top:1px solid var(--line)}
+#raQuick button{font-size:.78rem;font-weight:700;padding:.38rem .7rem;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+#raForm{display:flex;gap:.5rem;padding:.65rem .9rem;border-top:1px solid var(--line)}
+#raForm input{flex:1;margin:0}
+.ra-foot{display:flex;gap:.5rem;padding:.65rem .9rem .9rem;border-top:1px solid var(--line)}
+.ra-foot .btn{flex:1;text-align:center}
+#raMsgForm{padding:.9rem;border-top:1px solid var(--line);overflow-y:auto}
+#raMsgForm h4{margin:.1rem 0 .4rem}
+.contact-admin-card{border:1.5px solid var(--gold);border-radius:16px;padding:1.2rem 1.3rem;margin-bottom:1.4rem;background:var(--surface)}
+.contact-admin-card h3{margin:.1rem 0 .5rem}
+.unread-badge{display:inline-block;background:var(--red);color:#fff;font-weight:800;font-size:.7rem;border-radius:999px;padding:.08rem .5rem;margin-left:.4rem;vertical-align:middle}

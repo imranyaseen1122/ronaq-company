@@ -117,3 +117,20 @@ credentials exist; nothing simulated as paid. No secrets in frontend.
   hero (video muted autoplay loop, picture as poster; tap opens the
   link; dots + auto-advance when more than one). No active ad = slider
   hidden. No ads are seeded — the admin creates the first one.
+
+## Assistant + Contact Admin (2026-12-15)
+
+- Floating 🤖 Ronaq Assistant on the public site (`shared/ronaq-assistant.js`):
+  honest rule-based helper answering completely from the site's own data —
+  divisions, services/prices, MART products/delivery/payment, offers/ads,
+  courses, careers, partner/affiliate/franchise, account signup/login/
+  recovery, order/track, contact. English replies; understands English,
+  Roman Urdu and Urdu keywords; quick-reply buttons. It never invents
+  prices or facts — unknown questions go to Contact Admin. Labelled Demo;
+  a real AI backend can replace the rule engine later.
+- Contact Admin: WhatsApp plain link (https://wa.me/923372856143) and
+  leave-a-message form in the assistant and on the Contact page. Messages
+  and inquiries save to Admin → ✉️ Inquiries & Messages with New/Read/
+  Replied status, mark-read / mark-replied, WhatsApp reply link, edit and
+  delete, plus an unread badge in the admin menu. No owner email is shown
+  anywhere public.

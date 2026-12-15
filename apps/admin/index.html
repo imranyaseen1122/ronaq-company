@@ -27,7 +27,7 @@ const NAV=[
  ['Operations',[['services','🛠️ Services'],['products','🛍️ MART Products'],
    ['orders','🧾 Orders'],['crm','🤝 Client CRM'],['clients','👥 Clients'],
    ['projects','📌 Projects'],['tasks','✅ Tasks & Deadlines'],
-   ['inquiries','✉️ Inquiries'],['invoices','🧾 Invoices'],
+   ['inquiries','✉️ Inquiries & Messages'],['invoices','🧾 Invoices'],
    ['expenses','💸 Expenses'],['payments','💵 Payments'],['pricing','💳 Pricing & Coupons'],
    ['academy','🎓 Academy Courses']]],
  ['People & Partners',[['employees','🧑‍💼 Employees & Departments'],
@@ -162,7 +162,7 @@ const FIELDS={
  invoices:['client','division','amount','status','due','image','video'],expenses:['title','division','amount','date','status','image','video'],
  crm:['name','stage','division','phone','email','note','image','video'],tasks:['title','project','assignee','deadline','status','image','video'],
  media:['title','url','kind','alt','image','video'],languages:['code','name','active','image','video'],
- commissions:['partner','rate','amount','status','image','video'],inquiries:['kind','name','phone','division','subject','message','status','image','video'],
+ commissions:['partner','rate','amount','status','image','video'],inquiries:['kind','name','phone','division','subject','message','status','reply','image','video'],
  orders:['customer','brand','total','status','date','image','video'],customers:['name','email','phone','orders','image','video'],
  projects:['name','brand','client','progress','status','deadline','image','video'],
  staff:['name','role','department','email','phone','image','video'],
@@ -364,12 +364,31 @@ function section(route){
      <td>${esc(p.client||'')}</td><td>${esc(p.progress)}%</td><td>${esc(p.status)}</td><td>${delBtn('projects',p.id)}</td></tr>`));
  }
  if(route==='inquiries'){
-  return addBtn('inquiries','Add inquiry')+table(['Type','Name','WhatsApp','Division / Subject','Message','Date',''],
-   db.inquiries.map((i,ix)=>`<tr><td><span class="tag">${esc(i.kind)}</span></td>
-    <td><b>${esc(i.name||'')}</b></td><td>${esc(i.phone||'')}</td>
-    <td>${esc(i.division||i.subject||'')}</td><td>${esc(i.message||'')}</td>
-    <td>${esc((i.at||'').slice(0,10))}</td><td>${delBtn('inquiries',i.id??ix)}</td></tr>`))
-   +`<p class="sub" style="margin-top:1rem">Inquiries submitted on the public website (this device, demo) appear here. Real inquiries also arrive on WhatsApp +92 337 2856143.</p>`;
+  const unread=db.inquiries.filter(i=>i.read===false||i.status==='New').length;
+  const msgs=db.inquiries.filter(i=>i.kind==='message').length;
+  const statusTag=i=>{
+   const st=i.status||(i.read?'Read':'New');
+   return `<span class="tag ${st==='New'?'red':st==='Replied'?'gold':''}">${esc(st)}</span>`;};
+  return `<p class="sub">Inquiries and messages left for the admin on the public website (assistant + Contact page, this device, demo) appear here.
+   <b>${unread} unread</b> · ${msgs} message(s) · ${db.inquiries.length} total.
+   Reply fast on WhatsApp, then mark Replied.</p>`
+   +addBtn('inquiries','Add inquiry')
+   +table(['Type','Name','WhatsApp','Division / Subject','Message','Status','Date','Actions'],
+   db.inquiries.map((i,ix)=>{
+    const digits=String(i.phone||'').replace(/\D/g,'');
+    const wa=digits?`<a class="btn small" href="https://wa.me/${digits}" target="_blank" rel="noopener">💬 WhatsApp reply</a> `:'';
+    const id=i.id??ix;
+    return `<tr><td><span class="tag">${esc(i.kind==='message'?'✉️ message':i.kind)}</span></td>
+    <td><b>${esc(i.name||'')}</b>${i.email?`<br><span class="sub">${esc(i.email)}</span>`:''}</td>
+    <td>${esc(i.phone||'')}</td>
+    <td>${esc(i.division||'')}${i.subject?`<br><span class="sub">${esc(i.subject)}</span>`:''}</td>
+    <td>${esc(i.message||'')}${i.reply?`<br><span class="sub">↩️ Reply note: ${esc(i.reply)}</span>`:''}</td>
+    <td>${statusTag(i)}</td>
+    <td>${esc((i.at||'').slice(0,10))}</td>
+    <td>${wa}<button class="btn small ghost" data-inq="${id}:Read">✓ Mark read</button>
+     <button class="btn small gold" data-inq="${id}:Replied">↩️ Mark replied</button>
+     ${delBtn('inquiries',id)}</td></tr>`;}))
+   +`<p class="sub" style="margin-top:1rem">Real inquiries also arrive on WhatsApp +92 337 2856143. Cross-device messages arrive with the Supabase backend.</p>`;
  }
  if(route==='roles'){
   const R=db.permissions||{};
@@ -843,8 +862,10 @@ function render(){
    <a class="logo" href="#/dashboard"><span class="logo-mark">${db.settings.logoImage?`<img src="${esc(db.settings.logoImage)}" alt="">`:'R'}</span><span>RONAQ<small>COMPANY</small></span></a>
    <div class="who">Super Admin · ${esc(user.email)}<br><span class="demo-flag">Demo mode</span></div>
    <button class="iconbtn burger" id="sideBurger" aria-label="Menu">☰</button>
-   <nav id="sideNav">${NAV.map(g=>`<h5>${g[0]}</h5>`+g[1].map(s=>
-    `<a href="#/${s[0]}" class="${s[0]===route?'on':''}">${s[1]}</a>`).join('')).join('')}</nav>
+   <nav id="sideNav">${NAV.map(g=>`<h5>${g[0]}</h5>`+g[1].map(s=>{
+    const unread=s[0]==='inquiries'
+     ?db.inquiries.filter(i=>i.read===false||i.status==='New').length:0;
+    return `<a href="#/${s[0]}" class="${s[0]===route?'on':''}">${s[1]}${unread?`<span class="unread-badge">${unread}</span>`:''}</a>`;}).join('')).join('')}</nav>
   </aside>
   <main class="main">
    <div class="top"><div><div class="kicker">RONAQ COMPANY — Parent Corporation</div>
@@ -994,6 +1015,15 @@ function bind(route){
   localStorage.setItem('ronaq_accounts_v1',JSON.stringify(accounts));
   toast('Account deleted.');render();});
 
+ document.querySelectorAll('[data-inq]').forEach(b=>b.onclick=()=>{
+  const i=b.dataset.inq.lastIndexOf(':');
+  const id=b.dataset.inq.slice(0,i),st=b.dataset.inq.slice(i+1);
+  db=RonaqDB.load();
+  const rec=db.inquiries.find(x=>String(x.id)===String(id))||db.inquiries[+id];
+  if(!rec)return;
+  rec.status=st;rec.read=true;
+  RonaqDB.log(db,'Inquiry marked '+st+': '+(rec.name||rec.id));
+  save('Marked '+st+'.');render();});
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
   const i=b.dataset.edit.indexOf(':');openEdit(b.dataset.edit.slice(0,i),b.dataset.edit.slice(i+1));});
  document.querySelectorAll('[data-addnew]').forEach(b=>b.onclick=()=>openEdit(b.dataset.addnew));
