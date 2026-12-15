@@ -83,3 +83,25 @@ credentials exist; nothing simulated as paid. No secrets in frontend.
 - Demo layer note: pictures/colours/settings persist in browser localStorage
   on the same origin until Supabase Storage + database are connected;
   storage-full saves now show a clear error instead of failing silently.
+
+## Video beside every picture (2026-12-15)
+
+- Every admin add/edit form that has a picture field also has a video
+  field: paste a YouTube / TikTok / mp4 link (recommended) or upload a
+  small video (max 1 MB in the demo localStorage layer, clear error above
+  that), with preview and remove. This covers all generic CRUD sections
+  (services, MART products, portfolio, solutions, innovation, news, jobs,
+  courses, students, reviews, employees/staff, departments, policies,
+  documents, invoices, expenses, CRM, tasks, media, pricing, coupons,
+  partners/affiliates/franchises, applications, tickets, payments,
+  notifications, languages, commissions, inquiries, orders, customers,
+  projects, custom settings), division logo + banner, homepage hero,
+  founder/leadership, company logo/favicon, navigation logo, role and
+  account profile media.
+- Public site shows the video where the picture shows (hero, division
+  cards/pages, services, solutions, innovation, portfolio, news, jobs,
+  courses, pricing, MART products, departments, reviews, leadership):
+  YouTube/TikTok embeds, direct mp4/webm muted autoplay loop with the
+  picture as poster/fallback.
+- Production note: real video hosting needs Supabase Storage (or a video
+  CDN) once the backend is connected; links keep working as-is.

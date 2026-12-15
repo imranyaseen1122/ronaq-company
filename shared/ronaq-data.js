@@ -25,6 +25,7 @@ const seed={
   registrationOpen:true,codEnabled:true,deliveryCharge:200,freeDeliveryAbove:5000,
   commissionPercent:10,rewardPointsPerOrder:10,rewardPointValue:1,
   logoImage:'',faviconImage:'',heroImage:'',founderImage:'',
+  logoVideo:'',faviconVideo:'',heroVideo:'',founderVideo:'',
   colors:Object.assign({},DEFAULT_COLORS)},
  company:{
   intro:'RONAQ COMPANY is a parent corporation that owns and manages six independent business divisions. Each division has its own identity, services and team, while strategy, quality and technology are governed centrally by the group.',
@@ -125,7 +126,7 @@ const seed={
  commissions:[{id:1,partner:'Demo Affiliate',rate:'10% (demo)',amount:0,status:'Demo only'}],
  tasks:[{id:1,title:'Demo task: homepage review',project:'Demo website project',status:'Open',assignee:'Staff'}],
  students:[{id:1,name:'Demo Student',course:'Digital Marketing Course',progress:40}],
- media:[],customSettings:[],roleImages:{},
+ media:[],customSettings:[],roleImages:{},roleVideos:{},
  addresses:[{id:1,label:'Home (demo)',address:'Demo address — add your real address',city:'Mailsi'}],
  cart:[],
  policies:[
@@ -169,6 +170,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.pa
  db.settings.social=Object.assign({},sd.social,savedSettings.social||{});
  if(!db.customSettings)db.customSettings=[];
  if(!db.roleImages)db.roleImages={};
+ if(!db.roleVideos)db.roleVideos={};
  return db;}}catch(e){}return JSON.parse(JSON.stringify(seed));}
 function save(db){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}
  catch(e){return false;}}
@@ -196,7 +198,28 @@ function isOwnerEmail(email){
  const e=String(email||'').trim().toLowerCase();let h=5381;
  for(let i=0;i<e.length;i++)h=((h<<5)+h+e.charCodeAt(i))>>>0;
  return h.toString(16)===OWNER_EMAIL_HASH;}
-window.RonaqDB={load,save,seed,isOwnerEmail,DEFAULT_COLORS,applyBranding,
+
+/* Video everywhere a picture can go: YouTube / TikTok embeds, direct
+   mp4/webm links and small uploaded videos (data URLs, demo layer).
+   The picture stays as poster/fallback. */
+function vesc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function videoHtml(url,poster,cls,title){
+ const u=String(url||'').trim();if(!u)return '';
+ const c=vesc(cls||'card-video'),tt=vesc(title||'Video');
+ let m=u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/);
+ if(m)return `<iframe class="${c} video-frame" src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0" title="${tt}" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ m=u.match(/tiktok\.com\/(?:@[^/]+\/video\/|embed\/v2\/)(\d+)/);
+ if(m)return `<iframe class="${c} video-frame video-frame-tall" src="https://www.tiktok.com/embed/v2/${m[1]}" title="${tt}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+ if(/^data:video\//.test(u)||/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u))
+  return `<video class="${c}" src="${vesc(u)}" ${poster?`poster="${vesc(poster)}"`:''} autoplay muted loop playsinline controls preload="metadata"></video>`;
+ if(/^https?:\/\//i.test(u))
+  return `<a class="btn small ghost video-link" href="${vesc(u)}" target="_blank" rel="noopener">▶️ Watch video</a>`;
+ return '';}
+function mediaHtml(item,cls,alt){
+ const it=item||{};
+ if(it.video){const v=videoHtml(it.video,it.image,cls,alt);if(v)return v;}
+ return it.image?`<img class="${vesc(cls||'card-img')}" src="${vesc(it.image)}" alt="${vesc(alt||'')}">`:'';}
+window.RonaqDB={load,save,seed,isOwnerEmail,DEFAULT_COLORS,applyBranding,videoHtml,mediaHtml,
  ADMIN_RESTRICTED_MSG:'This admin area is restricted to the owner email.',
  log(db,text){db.activity.unshift({at:new Date().toISOString(),text});db.activity=db.activity.slice(0,200);},
  reset(){localStorage.removeItem(KEY);}};

@@ -56,7 +56,8 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';se
 const brand=id=>db.brands.find(b=>b.id===id)||{};
 const cur=()=>esc(db.settings.currency||'Rs');
 const cardImg=(src,alt)=>src?`<img class="card-img" src="${esc(src)}" alt="${esc(alt||'')}">`:'';
-const markImg=b=>b.logoImage?`<img src="${esc(b.logoImage)}" alt="">`:b.icon;
+const cardMedia=(item,alt)=>RonaqDB.mediaHtml(item,'card-img card-video',alt);
+const markImg=b=>b.logoVideo?RonaqDB.videoHtml(b.logoVideo,b.logoImage,'',''):(b.logoImage?`<img src="${esc(b.logoImage)}" alt="">`:b.icon);
 function applySettings(){
  RonaqDB.applyBranding(db);
  const S=db.settings;
@@ -74,7 +75,7 @@ function applySettings(){
   else if(S.announcementOn===false&&S.announcement){bar.style.display='none';}
   else{bar.style.display='';bar.innerHTML=`${esc(S.company||'RONAQ COMPANY')} &nbsp;•&nbsp; <b>${esc(S.tagline||'')}</b> &nbsp;•&nbsp; A multi-brand digital corporate group`;}}
  const lm=$('#logoMark');
- if(lm)lm.innerHTML=S.logoImage?`<img src="${esc(S.logoImage)}" alt="">`:'R';
+ if(lm)lm.innerHTML=S.logoVideo?RonaqDB.videoHtml(S.logoVideo,S.logoImage,'',''):(S.logoImage?`<img src="${esc(S.logoImage)}" alt="">`:'R');
  const ln=$('#logoName');
  if(ln){const parts=String(S.company||'RONAQ COMPANY').split(' ');
   ln.innerHTML=esc(parts[0]||'RONAQ')+'<small>'+esc(parts.slice(1).join(' ')||'COMPANY')+'</small>';}
@@ -89,7 +90,7 @@ function applySettings(){
   S.email?esc(S.email):'',S.address?esc(S.address):''].filter(Boolean).join('<br>');
 }
 const divCard=b=>`<div class="card div-card fade" style="--dc:${esc(b.color)}">
- ${b.banner?`<img class="div-banner" src="${esc(b.banner)}" alt="${esc(b.name)}">`:''}
+ ${RonaqDB.mediaHtml({image:b.banner,video:b.bannerVideo||b.video},'div-banner div-video',b.name)}
  <div class="div-mark">${markImg(b)}</div>
  <div class="div-cat">${esc(b.category)}</div>
  <h3 class="div-name">${esc(b.name)}</h3>
@@ -101,7 +102,7 @@ const pageHero=(crumb,title,sub)=>`<section class="page-hero"><div class="in fad
  <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / ${crumb}</div>
  <h1>${title}</h1><p>${sub}</p></div></section>`;
 const svcCard=s=>{const b=brand(s.brand);return `<div class="card fade">
- <span class="tag" style="color:${esc(b.color)}">${esc(b.name||'')}</span>${cardImg(s.image,s.name)}
+ <span class="tag" style="color:${esc(b.color)}">${esc(b.name||'')}</span>${cardMedia(s,s.name)}
  <h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p>
  ${s.price?`<p class="price">${cur()} ${esc(s.price)} <small>/ ${esc(s.unit||'')}</small></p>`
   :`<p class="sub">Price confirmed on inquiry.</p>`}
@@ -151,7 +152,7 @@ function render(){
  const brands=db.brands.filter(b=>b.active);
  if(db.settings.maintenance&&!['login','account'].includes(route)){
   $('#app').innerHTML=`<section class="narrow"><div class="empty fade">
-   ${db.settings.logoImage?`<img class="avatar" src="${esc(db.settings.logoImage)}" alt="">`:''}
+   ${RonaqDB.mediaHtml({image:db.settings.logoImage,video:db.settings.logoVideo},'avatar','')}
    <h2>${esc(db.settings.company||'RONAQ COMPANY')}</h2>
    <p>${esc(db.settings.maintenanceText||'We are updating the website.')}</p>
    <p><a class="btn" href="${WA}" target="_blank" rel="noopener">WhatsApp us</a></p>
@@ -167,7 +168,7 @@ function render(){
    <div class="row"><a class="btn gold" href="#/divisions">Explore our divisions</a>
    <a class="btn ghost" href="#/about">About the group</a>
    <a class="btn" href="#/contact">Start an inquiry</a></div>
-   ${db.settings.heroImage?`<img class="hero-img" src="${esc(db.settings.heroImage)}" alt="${esc(db.settings.company||'RONAQ COMPANY')}">`:''}
+   ${RonaqDB.mediaHtml({image:db.settings.heroImage,video:db.settings.heroVideo},'hero-img hero-video',db.settings.company||'RONAQ COMPANY')}
    <div class="hero-stats">
     <div><b>6</b><span>Independent divisions</span></div>
     <div><b>${db.services.length}+</b><span>Professional services</span></div>
@@ -191,25 +192,25 @@ function render(){
    <div class="grid">${brands.map(divCard).join('')}</div></div></section>`}
    ${(db.homepage||{}).showSolutions===false?'':`<section class="wrap"><div class="kicker">Business Solutions</div>
    <h2 class="sec">Solutions for every stage of growth</h2><div class="gold-rule"></div>
-   <div class="grid">${(db.solutions||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
+   <div class="grid">${(db.solutions||[]).map(s=>`<div class="card fade">${cardMedia(s,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
     <a class="btn small ghost" href="#/solutions">Learn more →</a></div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showInnovation===false?'':`<section class="band-navy"><div class="wrap">
    <div class="kicker">Technology &amp; Innovation</div>
    <h2 class="sec">Innovation across the group</h2>
    <p class="sub">Shared technology and AI capability power every division.</p>
-   <div class="grid" style="margin-top:1.4rem">${(db.innovation||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
+   <div class="grid" style="margin-top:1.4rem">${(db.innovation||[]).map(s=>`<div class="card fade">${cardMedia(s,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
    </div></section>`}
    ${(db.homepage||{}).showPortfolio===false?'':`<section class="wrap"><div class="sec-head"><div><div class="kicker">Corporate Portfolio</div>
    <h2 class="sec">Work delivered by our divisions</h2></div>
    <a class="btn small ghost" href="#/portfolio">Full portfolio →</a></div>
    <div class="grid">${db.portfolio.slice(0,3).map(p=>`<div class="card fade">
-    <span class="tag">${esc(brand(p.brand).name||'')}</span>${cardImg(p.image,p.title)}<h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
+    <span class="tag">${esc(brand(p.brand).name||'')}</span>${cardMedia(p,p.title)}<h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
     ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}</div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showReviews===false||!(db.reviews||[]).some(r=>r.approved)?'':`<section class="wrap">
    <div class="sec-head"><div><div class="kicker">Customer Reviews</div>
    <h2 class="sec">What our customers say</h2></div></div>
    <div class="grid">${db.reviews.filter(r=>r.approved).map(r=>`<div class="card fade">
-    ${r.image?`<img class="avatar" src="${esc(r.image)}" alt="">`:''}<p>${'⭐'.repeat(Math.min(5,+r.rating||0))}</p><p>${esc(r.text||'')}</p>
+    ${RonaqDB.mediaHtml(r,'avatar','')}<p>${'⭐'.repeat(Math.min(5,+r.rating||0))}</p><p>${esc(r.text||'')}</p>
     <p class="sub"><b>${esc(r.name||'')}</b>${r.division?' · '+esc(brand(r.division).name||''):''}</p></div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showStats===false?'':`<section class="band"><div class="wrap">
    <div class="stats">
@@ -252,9 +253,9 @@ function render(){
    <section class="wrap"><div class="grid2">
     <div class="card fade"><span class="tag gold">Vision</span><p>${esc(C.vision||'')}</p></div>
     <div class="card fade"><span class="tag red">Mission</span><p>${esc(C.mission||'')}</p></div>
-    <div class="card fade"><span class="tag">Leadership</span>${cardImg(db.settings.founderImage,'Leadership')}<p>${esc(C.leadership||'')}</p>
+    <div class="card fade"><span class="tag">Leadership</span>${RonaqDB.mediaHtml({image:db.settings.founderImage,video:db.settings.founderVideo},'card-img card-video','Leadership')}<p>${esc(C.leadership||'')}</p>
      <p class="note">Editable placeholder — leadership names and profiles are added by the owner. None are invented.</p></div>
-    <div class="card fade"><span class="tag">Founder &amp; CEO</span>${cardImg(db.settings.founderImage,'Founder')}<p>${esc(db.pages.founder)}</p></div>
+    <div class="card fade"><span class="tag">Founder &amp; CEO</span>${RonaqDB.mediaHtml({image:db.settings.founderImage,video:db.settings.founderVideo},'card-img card-video','Founder')}<p>${esc(db.pages.founder)}</p></div>
    </div></section>`;
  }
  else if(route==='divisions'){
@@ -268,7 +269,7 @@ function render(){
    const svcs=db.services.filter(s=>s.brand===b.id&&s.active!==false);
    h=`<section class="div-hero" style="--dc:${esc(b.color)}"><div class="in fade">
     <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / <a href="#/divisions">Divisions</a> / ${esc(b.name)}</div>
-    ${b.banner?`<img class="hero-img" src="${esc(b.banner)}" alt="${esc(b.name)}">`:''}
+    ${RonaqDB.mediaHtml({image:b.banner,video:b.bannerVideo||b.video},'hero-img hero-video',b.name)}
     <div class="div-mark">${markImg(b)}</div>
     <div class="kicker">${esc(b.category)} — A RONAQ COMPANY Division</div>
     <h1>${esc(b.name)}</h1><p><b>${esc(b.tagline||'')}</b></p><p>${esc(b.desc)}</p>
@@ -309,7 +310,7 @@ function render(){
  }
  else if(route==='innovation'){
   h=`${pageHero('Innovation','Innovation &amp; Technology','Shared technology, AI capability and digital infrastructure across the group.')}
-   <section class="wrap"><div class="grid">${(db.innovation||[]).map(x=>`<div class="card fade">${cardImg(x.image,x.title)}
+   <section class="wrap"><div class="grid">${(db.innovation||[]).map(x=>`<div class="card fade">${cardMedia(x,x.title)}
     <h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p></div>`).join('')}</div>
    <div class="note" style="margin-top:1.6rem">Technology is governed centrally by the parent company; each division applies it to its own market.</div></section>`;
  }
@@ -318,7 +319,7 @@ function render(){
    <section class="wrap"><div class="empty"><h3>Team profiles coming soon</h3>
    <p>Team members are added by the Super Admin with real names and roles. No people are invented.</p></div>
    <h2 class="sec" style="margin-top:2.4rem">Departments</h2><div class="gold-rule"></div>
-   <div class="grid">${(db.departments||[]).map(d=>`<div class="card fade">${cardImg(d.image,d.name)}<h3>${esc(d.name)}</h3>
+   <div class="grid">${(db.departments||[]).map(d=>`<div class="card fade">${cardMedia(d,d.name)}<h3>${esc(d.name)}</h3>
     <p>${d.division==='company'?'Group headquarters':esc(brand(d.division).name||d.division)}</p></div>`).join('')}</div></section>`;
  }
  else if(route==='opportunities'){
@@ -340,18 +341,18 @@ function render(){
  }
  else if(route==='solutions'){
   h=`${pageHero('Solutions','Business Solutions','How the six divisions work together for different kinds of customers.')}
-   <section class="wrap"><div class="grid2">${(db.solutions||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}
+   <section class="wrap"><div class="grid2">${(db.solutions||[]).map(s=>`<div class="card fade">${cardMedia(s,s.title)}
     <h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
     <a class="btn small" href="#/contact">Discuss your needs</a></div>`).join('')}</div>
    <h2 class="sec" style="margin-top:2.6rem">Technology &amp; innovation</h2><div class="gold-rule"></div>
-   <div class="grid">${(db.innovation||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
+   <div class="grid">${(db.innovation||[]).map(s=>`<div class="card fade">${cardMedia(s,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
    </section>`;
  }
  else if(route==='portfolio'){
   h=`${pageHero('Portfolio','Corporate Portfolio','Completed work delivered by RONAQ COMPANY divisions. Demo entries are labelled.')}
    <section class="wrap"><div class="grid">${db.portfolio.map(p=>`<div class="card fade">
     <span class="tag">${esc(brand(p.brand).name||'')}</span>
-    ${/demo/i.test(p.title+p.desc)?'<span class="demo-flag">Demo</span>':''}${cardImg(p.image,p.title)}
+    ${/demo/i.test(p.title+p.desc)?'<span class="demo-flag">Demo</span>':''}${cardMedia(p,p.title)}
     <h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
     ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}
     </div>`).join('')}</div></section>`;
@@ -359,14 +360,14 @@ function render(){
  else if(route==='news'){
   h=`${pageHero('News','Company News','Announcements and updates from RONAQ COMPANY and its divisions.')}
    <section class="wrap">${db.news.length?`<div class="grid">${db.news.map(n=>`<div class="card fade">
-    <span class="tag gold">${esc(n.date||'')}</span>${cardImg(n.image,n.title)}<h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p></div>`).join('')}</div>`
+    <span class="tag gold">${esc(n.date||'')}</span>${cardMedia(n,n.title)}<h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p></div>`).join('')}</div>`
    :`<div class="empty"><h3>No announcements yet</h3><p>Company news will be published here by the Super Admin. No news is invented.</p></div>`}
    </section>`;
  }
  else if(route==='careers'){
   h=`${pageHero('Careers','Careers at RONAQ COMPANY','Join one of our six divisions. Only genuine vacancies published by the Super Admin appear here.')}
    <section class="wrap">${db.jobs.length?`<div class="grid">${db.jobs.map(j=>`<div class="card fade">
-    <span class="tag">${esc(brand(j.brand).name||'RONAQ COMPANY')}</span>${cardImg(j.image,j.title)}<h3>${esc(j.title)}</h3><p>${esc(j.desc||'')}</p></div>`).join('')}</div>`
+    <span class="tag">${esc(brand(j.brand).name||'RONAQ COMPANY')}</span>${cardMedia(j,j.title)}<h3>${esc(j.title)}</h3><p>${esc(j.desc||'')}</p></div>`).join('')}</div>`
    :`<div class="empty"><h3>No open positions right now</h3><p>There are no published vacancies at the moment. You may still send a general application below.</p></div>`}
    </section>`
    +formPage('Apply','General application — tell us which division and role you are interested in.',
@@ -390,7 +391,7 @@ function render(){
  else if(route==='pricing'){
   h=`${pageHero('Pricing','Pricing &amp; Packages','Package structure for group services. Final prices are confirmed on inquiry — nothing is charged on this website.')}
    <section class="wrap"><div class="grid">${db.pricing.map(p=>`<div class="card fade ${p.featured?'featured':''}">
-    ${p.featured?'<span class="tag gold">Most popular</span>':''}${cardImg(p.image,p.name)}<h3>${esc(p.name)}</h3>
+    ${p.featured?'<span class="tag gold">Most popular</span>':''}${cardMedia(p,p.name)}<h3>${esc(p.name)}</h3>
     ${p.price?`<p class="price">${cur()} ${esc(p.price)} <small>/ ${esc(p.period)}</small></p>`
      :`<p class="price">On inquiry</p><p class="sub">per ${esc(p.period)}</p>`}
     <p>${(p.features||[]).map(f=>`✓ ${esc(f)}`).join('<br>')}</p>
@@ -403,7 +404,7 @@ function render(){
    <div class="div-mark">${markImg(b)}</div><h1>RONAQ ACADEMY</h1>
    <p>${esc(b.desc)}</p></div></section>
    <section class="wrap"><h2 class="sec">Courses</h2><div class="gold-rule"></div>
-   <div class="grid">${db.courses.map(c=>`<div class="card fade"><span class="tag">RONAQ ACADEMY</span>${cardImg(c.image,c.name)}
+   <div class="grid">${db.courses.map(c=>`<div class="card fade"><span class="tag">RONAQ ACADEMY</span>${cardMedia(c,c.name)}
     <h3>${esc(c.name)}</h3><p>${esc(c.lessons)} lessons · student account · progress tracking</p>
     ${c.price?`<p class="price">${cur()} ${esc(c.price)}</p>`:'<p class="sub">Fee confirmed on inquiry.</p>'}
     <a class="btn small" href="#/contact">Enroll inquiry</a></div>`).join('')}</div></section>`;
@@ -436,7 +437,7 @@ function render(){
   if(sub==='shop'){
    body=`<div class="grid">${db.products.filter(p=>p.brand==='mart').map(p=>`<div class="card fade">
     <span class="tag">${esc(p.category||'RONAQ MART')}</span>
-    ${/demo/i.test(p.name)?'<span class="demo-flag">Demo</span>':''}${cardImg(p.image,p.name)}
+    ${/demo/i.test(p.name)?'<span class="demo-flag">Demo</span>':''}${cardMedia(p,p.name)}
     <h3>${esc(p.name)}</h3><p>${esc(p.desc||'')}</p>
     ${p.price?`<p class="price">${cur()} ${esc(p.price)}</p><p class="sub">Stock: ${esc(p.stock)}</p>
      <button class="btn small" data-add="${p.id}">Add to cart</button>`
