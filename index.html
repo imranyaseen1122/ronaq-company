@@ -19,7 +19,7 @@
 <footer><div class="wrap">
 <div><h4>RONAQ COMPANY</h4><p id="footTag"></p>
 <p>A parent corporation of six independent divisions: web, AI, creative, marketing, commerce and education.</p>
-<p>WhatsApp: +92 337 2856143</p></div>
+<p>WhatsApp: +92 337 2856143</p><p id="footSocial"></p></div>
 <div><h4>Divisions</h4><span id="footBrands"></span></div>
 <div><h4>Company</h4><a href="#/about">About the Group</a><a href="#/leadership">Vision &amp; Leadership</a><a href="#/portfolio">Portfolio</a><a href="#/news">Company News</a><a href="#/careers">Careers</a><a href="#/partners">Partners</a></div>
 <div><h4>Business</h4><a href="#/services">Services</a><a href="#/pricing">Pricing</a><a href="#/affiliate">Affiliate Program</a><a href="#/franchise">Franchise</a><a href="#/support">Support</a><a href="#/contact">Contact Headquarters</a><a href="#/team">Our Team</a><a href="#/opportunities">Business Opportunities</a></div>
@@ -107,6 +107,9 @@ function render(){
   a.dataset.p===route||(a.dataset.p==='divisions'&&route==='division')));
  $('#navlinks').classList.remove('open');
  $('#footTag').textContent=db.settings.tagline;
+ const soc=db.settings.social||{};
+ $('#footSocial').innerHTML=Object.keys(soc).filter(k=>soc[k])
+  .map(k=>`<a href="${esc(soc[k])}" target="_blank" rel="noopener">${k[0].toUpperCase()+k.slice(1)}</a>`).join(' · ');
  $('#footBrands').innerHTML=db.brands.filter(b=>b.active)
   .map(b=>`<a href="#/division/${b.id}">${esc(b.name)}</a>`).join('');
  const brands=db.brands.filter(b=>b.active);
@@ -115,7 +118,7 @@ function render(){
  if(route==='home'){
   h=`<section class="hero"><div class="hero-in fade">
    <div class="kicker">RONAQ COMPANY — Parent Corporation</div>
-   <h1>One group. <span class="g">Six companies.</span><br>Built for the <span class="r">digital future.</span></h1>
+   <h1>${esc(db.settings.heroTitle||'One group. Six companies. Built for the digital future.')}</h1>
    <p>${esc(db.settings.heroText)}</p>
    <div class="row"><a class="btn gold" href="#/divisions">Explore our divisions</a>
    <a class="btn ghost" href="#/about">About the group</a>
@@ -135,12 +138,12 @@ function render(){
     <div class="card fade"><span class="tag">Our Values</span>
      <p>${(C.values||[]).map(v=>`<span class="tag">${esc(v)}</span>`).join(' ')}</p></div>
    </div></section>
-   <section class="band"><div class="wrap">
+   ${(db.homepage||{}).showDivisions===false?'':`<section class="band"><div class="wrap">
    <div class="sec-head"><div><div class="kicker">Business Divisions</div>
    <h2 class="sec">Six independent companies, one parent</h2>
    <p class="sub">Each division has its own identity, services and leadership — governed centrally by RONAQ COMPANY.</p></div>
    <a class="btn small ghost" href="#/divisions">All divisions →</a></div>
-   <div class="grid">${brands.map(divCard).join('')}</div></div></section>
+   <div class="grid">${brands.map(divCard).join('')}</div></div></section>`}
    ${(db.homepage||{}).showSolutions===false?'':`<section class="wrap"><div class="kicker">Business Solutions</div>
    <h2 class="sec">Solutions for every stage of growth</h2><div class="gold-rule"></div>
    <div class="grid">${(db.solutions||[]).map(s=>`<div class="card fade"><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
@@ -155,8 +158,14 @@ function render(){
    <h2 class="sec">Work delivered by our divisions</h2></div>
    <a class="btn small ghost" href="#/portfolio">Full portfolio →</a></div>
    <div class="grid">${db.portfolio.slice(0,3).map(p=>`<div class="card fade">
-    <span class="tag">${esc(brand(p.brand).name||'')}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
+    <span class="tag">${esc(brand(p.brand).name||'')}</span>${p.image?`<img src="${esc(p.image)}" alt="${esc(p.title)}" style="width:100%;height:160px;object-fit:cover;border-radius:12px;margin:.6rem 0">`:''}<h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
     ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}</div>`).join('')}</div></section>`}
+   ${(db.homepage||{}).showReviews===false||!(db.reviews||[]).some(r=>r.approved)?'':`<section class="wrap">
+   <div class="sec-head"><div><div class="kicker">Customer Reviews</div>
+   <h2 class="sec">What our customers say</h2></div></div>
+   <div class="grid">${db.reviews.filter(r=>r.approved).map(r=>`<div class="card fade">
+    <p>${'⭐'.repeat(Math.min(5,+r.rating||0))}</p><p>${esc(r.text||'')}</p>
+    <p class="sub"><b>${esc(r.name||'')}</b>${r.division?' · '+esc(brand(r.division).name||''):''}</p></div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showStats===false?'':`<section class="band"><div class="wrap">
    <div class="stats">
     <div><b>6</b><span>Business divisions</span></div>
@@ -211,7 +220,7 @@ function render(){
   const b=brand(param);
   if(!b.id){h=`${pageHero('Divisions','Division not found','')}<section class="wrap"><div class="empty">This division does not exist. <a href="#/divisions">See all divisions</a></div></section>`;}
   else{
-   const svcs=db.services.filter(s=>s.brand===b.id);
+   const svcs=db.services.filter(s=>s.brand===b.id&&s.active!==false);
    h=`<section class="div-hero" style="--dc:${esc(b.color)}"><div class="in fade">
     <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / <a href="#/divisions">Divisions</a> / ${esc(b.name)}</div>
     <div class="div-mark">${b.icon}</div>
@@ -278,7 +287,7 @@ function render(){
  else if(route==='services'){
   h=`${pageHero('Services','Group Services','Professional services from five service divisions. Shopping is handled only by RONAQ MART.')}
    <section class="wrap">
-   ${brands.filter(b=>b.id!=='mart').map(b=>{const sv=db.services.filter(s=>s.brand===b.id);
+   ${brands.filter(b=>b.id!=='mart').map(b=>{const sv=db.services.filter(s=>s.brand===b.id&&s.active!==false);
     return sv.length?`<h2 class="sec" style="margin-top:2rem">${esc(b.name)}</h2><div class="gold-rule"></div>
      <div class="grid">${sv.map(svcCard).join('')}</div>`:'';}).join('')}
    </section>`;
