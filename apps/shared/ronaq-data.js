@@ -152,7 +152,18 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.pa
  if(!db.permissions)db.permissions=JSON.parse(JSON.stringify(seed.permissions));
  return db;}}catch(e){}return JSON.parse(JSON.stringify(seed));}
 function save(db){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
-window.RonaqDB={load,save,seed,
+/* Owner-only admin restriction (demo layer): the Super Admin / CEO area
+   opens for ONE owner email only. The email itself is never written in the
+   code or shown on any page — only a hash of it is compared here.
+   Production MUST enforce this server-side: Supabase Auth + RLS policy that
+   grants super_admin only to the owner email (see README). */
+const OWNER_EMAIL_HASH='f8fa173e';
+function isOwnerEmail(email){
+ const e=String(email||'').trim().toLowerCase();let h=5381;
+ for(let i=0;i<e.length;i++)h=((h<<5)+h+e.charCodeAt(i))>>>0;
+ return h.toString(16)===OWNER_EMAIL_HASH;}
+window.RonaqDB={load,save,seed,isOwnerEmail,
+ ADMIN_RESTRICTED_MSG:'This admin area is restricted to the owner email.',
  log(db,text){db.activity.unshift({at:new Date().toISOString(),text});db.activity=db.activity.slice(0,200);},
  reset(){localStorage.removeItem(KEY);}};
 })();

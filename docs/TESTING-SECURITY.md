@@ -7,6 +7,11 @@
 - [x] Cart add/remove, demo checkout creates order, tracking finds it
 - [x] Forms (contact/support/partner/affiliate/franchise/careers) submit + save
 - [x] Client demo login, dashboard, addresses, course progress
+- [x] Admin restricted to ONE owner email (demo layer): other emails refused
+      with "This admin area is restricted to the owner email."; stale
+      non-owner admin sessions cleared; owner email blocked at public
+      signup and redirected from public login to the Admin Dashboard;
+      owner email not written in code or shown on pages (hash compare only)
 - [x] Admin demo login; all sections render; brand/content/service/product/
       pricing/task/course/coupon/variant/media CRUD works in demo layer
 - [x] Admin edits reflect on public site (same origin, localStorage)
@@ -26,6 +31,8 @@
 - [x] Demo mode labelled; no fake data presented as real
 - [ ] Enable Supabase Auth email confirmation + rate limits at setup
 - [ ] Owner sets admin password himself (secure card); enable 2FA
+- [ ] Production RLS enforces owner-email + super_admin role server-side
+      (admin granted only to the one owner email; test with a second account)
 - [ ] Test RLS with two test users before launch (own-row isolation)
 - [ ] Backup restore test (export/import JSON in demo; pg_dump in production)
 

@@ -35,7 +35,14 @@ franchise, careers, tickets, notifications, SEO, reports, settings, activity log
 ## Demo mode (current, clearly labelled on both apps)
 - Data layer: browser `localStorage` (`shared/ronaq-data.js`). Forms really submit;
   admin edits reflect on the public site on the same origin/device immediately.
-- Auth is demo-only (any email + 6-char password, this device only).
+- Auth is demo-only (this device only). **Admin access is restricted to ONE
+  owner email** (chosen by the owner 2026-12-15): the Admin app refuses every
+  other email with "This admin area is restricted to the owner email.", the
+  owner email cannot register as a normal public account, and using it at
+  public login redirects to the Admin Dashboard. The email itself is not
+  written in the code or shown on any page — only a hash is compared
+  (`RonaqDB.isOwnerEmail` in `shared/ronaq-data.js`). This is device-local
+  demo enforcement only.
 - Demo records are labelled DEMO. No fake history, founder, reviews, jobs or sales.
 - Payments: manual only (COD / JazzCash / Easypaisa). Nothing simulated as paid.
 
@@ -50,8 +57,14 @@ The static apps are the complete working UI for that migration — no redesign n
 
 ### Owner setup steps (free tier)
 1. Create free Supabase project; run 001, 002, seed.sql in SQL Editor.
-2. Sign up with his own email + password (he sets it — never invented), then run the
-   promote-to-super_admin line at the bottom of seed.sql with his email.
+2. Sign up with the ONE owner email + his own password (he sets it — never
+   invented), then run the promote-to-super_admin line at the bottom of
+   seed.sql with that email. **Production must enforce owner-email +
+   super_admin role server-side**: RLS/`is_admin()` must grant admin only
+   when the authenticated email is the owner email AND the profile role is
+   `super_admin`; no other account may hold `super_admin`/`ceo` access, and
+   public signup must reject the owner email. Never rely on the frontend
+   check alone.
 3. Vercel: import this repo twice —
    project `ronaq-company` (root `apps/public`) and `ronaq-company-admin` (root `apps/admin`).
 4. Env vars (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`,

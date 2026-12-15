@@ -39,6 +39,13 @@ Super Admin, Brand Admin, Manager, Staff, Support Agent, Partner, Affiliate,
 Customer, Student — enforced in production by Supabase RLS (`is_admin()` +
 own-row policies in migrations 002/003).
 
+**Owner-only admin:** Super Admin / CEO access is restricted to ONE owner
+email (owner's choice, 2026-12-15). Demo layer enforces this on-device
+(admin login refuses other emails; owner email cannot public-signup and
+redirects from public login to the Admin Dashboard; email stored only as a
+hash, never displayed). Production MUST enforce owner-email + `super_admin`
+role server-side via Supabase Auth + RLS — frontend checks are not security.
+
 ## Auth & API design (production)
 Supabase Auth (email/password, reset, optional TOTP 2FA). Frontend uses anon
 key + RLS; service-role key server-side only. Next.js migration: app-router

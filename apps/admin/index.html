@@ -44,11 +44,13 @@ function loginView(){
  <input name="password" type="password" required minlength="6">
  <p style="margin-top:1.2rem"><button class="btn" style="width:100%">Login</button></p>
  </form>
- <p class="note"><span class="demo-flag">Demo mode</span> Any email with a 6+ character password opens a demo session on this device only. Real authentication arrives with the Supabase backend — the owner sets the real admin password himself.</p>
+ <p class="note"><span class="demo-flag">Demo mode</span> This admin area is restricted to the owner email only — any other email is refused. The session is stored on this device only until the Supabase backend is connected, where the same restriction is enforced server-side and the owner sets the real admin password himself.</p>
  </div></div>`;
  $('#loginForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
-  localStorage.setItem('ronaq_admin',JSON.stringify({email:fd.get('email'),role:'super_admin'}));
-  db=RonaqDB.load();RonaqDB.log(db,'Demo admin login: '+fd.get('email'));RonaqDB.save(db);
+  const email=String(fd.get('email')).trim().toLowerCase();
+  if(!RonaqDB.isOwnerEmail(email)){toast(RonaqDB.ADMIN_RESTRICTED_MSG);return;}
+  localStorage.setItem('ronaq_admin',JSON.stringify({email,role:'super_admin'}));
+  db=RonaqDB.load();RonaqDB.log(db,'Demo admin login (owner email)');RonaqDB.save(db);
   location.hash='#/dashboard';render();};
 }
 const table=(heads,rows)=>rows.length?`<div class="table-wrap"><table>
@@ -463,6 +465,9 @@ function section(route){
 function render(){
  db=RonaqDB.load();
  const user=JSON.parse(localStorage.getItem('ronaq_admin')||'null');
+ if(user&&!RonaqDB.isOwnerEmail(user.email)){
+  localStorage.removeItem('ronaq_admin');loginView();
+  toast(RonaqDB.ADMIN_RESTRICTED_MSG);return;}
  if(!user){loginView();return;}
  const route=(location.hash.replace('#/','')||'dashboard').split('/')[0];
  $('#app').innerHTML=`<div class="admin-shell">
