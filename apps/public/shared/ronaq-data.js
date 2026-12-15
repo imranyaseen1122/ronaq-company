@@ -6,6 +6,11 @@
    Production backend: see backend/supabase/migrations + README. */
 (function(){
 const KEY='ronaq_company_db_v4';
+const DEFAULT_COLORS={navy:'#060d24',navy2:'#0a1738',navy3:'#10204d',
+ red:'#d7263d',red2:'#b3122a',gold:'#c9a227',gold2:'#e6c65c',
+ button:'#d7263d',buttonText:'#ffffff',
+ bg:'#f6f7fb',surface:'#ffffff',text:'#101a33',muted:'#5a6a8c',line:'#dde3f0',
+ darkBg:'#050b1e',darkSurface:'#0a1738',darkText:'#eef2ff',darkMuted:'#a7b6d9',darkLine:'#1d2f63'};
 const seed={
  demo:true,
  settings:{company:'RONAQ COMPANY',tagline:'CREATE. INNOVATE. GROW.',
@@ -13,7 +18,14 @@ const seed={
   heroText:'RONAQ COMPANY is a multi-brand digital corporate group. Six independent divisions — web, artificial intelligence, creative, marketing, commerce and education — operating under one parent company.',
   whatsapp:'923372856143',email:'',address:'',social:{facebook:'',instagram:'',tiktok:'',youtube:'',linkedin:''},
   seoTitle:'RONAQ COMPANY — Multi-Brand Digital Corporate Group',
-  seoDescription:'RONAQ COMPANY is the parent corporation of six independent divisions: RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.'},
+  seoDescription:'RONAQ COMPANY is the parent corporation of six independent divisions: RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.',
+  phone:'+92 337 2856143',footerText:'A parent corporation of six independent divisions: web, AI, creative, marketing, commerce and education.',
+  language:'en',currency:'Rs',announcement:'',announcementOn:false,
+  maintenance:false,maintenanceText:'We are updating the website. Please contact us on WhatsApp.',
+  registrationOpen:true,codEnabled:true,deliveryCharge:200,freeDeliveryAbove:5000,
+  commissionPercent:10,rewardPointsPerOrder:10,rewardPointValue:1,
+  logoImage:'',faviconImage:'',heroImage:'',founderImage:'',
+  colors:Object.assign({},DEFAULT_COLORS)},
  company:{
   intro:'RONAQ COMPANY is a parent corporation that owns and manages six independent business divisions. Each division has its own identity, services and team, while strategy, quality and technology are governed centrally by the group.',
   vision:'To build a trusted digital corporate group whose divisions help businesses and people create, innovate and grow — in Pakistan and beyond.',
@@ -113,7 +125,7 @@ const seed={
  commissions:[{id:1,partner:'Demo Affiliate',rate:'10% (demo)',amount:0,status:'Demo only'}],
  tasks:[{id:1,title:'Demo task: homepage review',project:'Demo website project',status:'Open',assignee:'Staff'}],
  students:[{id:1,name:'Demo Student',course:'Digital Marketing Course',progress:40}],
- media:[],
+ media:[],customSettings:[],roleImages:{},
  addresses:[{id:1,label:'Home (demo)',address:'Demo address — add your real address',city:'Mailsi'}],
  cart:[],
  policies:[
@@ -150,8 +162,30 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.pa
   if(!db[k])db[k]=JSON.parse(JSON.stringify(seed[k]));});
  if(!db.homepage)db.homepage=JSON.parse(JSON.stringify(seed.homepage));
  if(!db.permissions)db.permissions=JSON.parse(JSON.stringify(seed.permissions));
+ const sd=JSON.parse(JSON.stringify(seed.settings));
+ const savedSettings=db.settings||{};
+ db.settings=Object.assign({},sd,savedSettings);
+ db.settings.colors=Object.assign({},DEFAULT_COLORS,savedSettings.colors||{});
+ db.settings.social=Object.assign({},sd.social,savedSettings.social||{});
+ if(!db.customSettings)db.customSettings=[];
+ if(!db.roleImages)db.roleImages={};
  return db;}}catch(e){}return JSON.parse(JSON.stringify(seed));}
-function save(db){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+function save(db){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}
+ catch(e){return false;}}
+/* Company colour control: admin colour pickers save settings.colors;
+   both apps apply them as CSS variables (light + dark variants). */
+function applyBranding(db){
+ const c=Object.assign({},DEFAULT_COLORS,((db||{}).settings||{}).colors||{});
+ const dark=document.documentElement.dataset.theme==='dark';
+ const r=document.documentElement.style;
+ const map={'--navy':c.navy,'--navy2':c.navy2,'--navy3':c.navy3,'--ink':c.navy3,
+  '--red':c.red,'--red2':c.red2,'--gold':c.gold,'--gold2':c.gold2,
+  '--btn':c.button,'--btn-text':c.buttonText,
+  '--bg':dark?c.darkBg:c.bg,'--surface':dark?c.darkSurface:c.surface,
+  '--text':dark?c.darkText:c.text,'--muted':dark?c.darkMuted:c.muted,
+  '--line':dark?c.darkLine:c.line};
+ Object.keys(map).forEach(k=>{if(map[k])r.setProperty(k,map[k]);});
+ return c;}
 /* Owner-only admin restriction (demo layer): the Super Admin / CEO area
    opens for ONE owner email only. The email itself is never written in the
    code or shown on any page — only a hash of it is compared here.
@@ -162,7 +196,7 @@ function isOwnerEmail(email){
  const e=String(email||'').trim().toLowerCase();let h=5381;
  for(let i=0;i<e.length;i++)h=((h<<5)+h+e.charCodeAt(i))>>>0;
  return h.toString(16)===OWNER_EMAIL_HASH;}
-window.RonaqDB={load,save,seed,isOwnerEmail,
+window.RonaqDB={load,save,seed,isOwnerEmail,DEFAULT_COLORS,applyBranding,
  ADMIN_RESTRICTED_MSG:'This admin area is restricted to the owner email.',
  log(db,text){db.activity.unshift({at:new Date().toISOString(),text});db.activity=db.activity.slice(0,200);},
  reset(){localStorage.removeItem(KEY);}};

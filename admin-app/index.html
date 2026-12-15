@@ -12,8 +12,11 @@ let db=RonaqDB.load();
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
 const theme=localStorage.getItem('ronaq_theme')||'light';
 document.documentElement.dataset.theme=theme;
+RonaqDB.applyBranding(db);
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3400);}
-function save(msg){RonaqDB.save(db);if(msg)toast(msg);}
+function save(msg){const ok=RonaqDB.save(db);
+ if(!ok){toast('Storage is full on this device. Remove a large picture or reset demo data.');return false;}
+ if(msg)toast(msg);return true;}
 const brand=id=>db.brands.find(b=>b.id===id)||{};
 const NAV=[
  ['Headquarters',[['dashboard','📊 Dashboard & Analytics'],['reports','📈 Reports & Revenue'],
@@ -33,8 +36,9 @@ const NAV=[
    ['activity','🕘 Activity Log']]]];
 const TITLES={};NAV.forEach(g=>g[1].forEach(s=>TITLES[s[0]]=s[1].replace(/^\S+\s/,'')));
 function loginView(){
+ RonaqDB.applyBranding(db);
  $('#app').innerHTML=`<div class="login-wrap"><div class="login-card fade">
- <a class="logo" href="#"><span class="logo-mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+ <a class="logo" href="#"><span class="logo-mark">${db.settings.logoImage?`<img src="${esc(db.settings.logoImage)}" alt="">`:'R'}</span><span>RONAQ<small>COMPANY</small></span></a>
  <h2 style="margin-top:1.2rem">Private Super Admin Dashboard</h2>
  <p class="sub">Control the parent corporation and all six divisions from one place.</p>
  <form id="loginForm">
@@ -58,26 +62,77 @@ const table=(heads,rows)=>rows.length?`<div class="table-wrap"><table>
  :`<div class="empty">Nothing here yet.</div>`;
 const DEMO_KINDS=['orders','customers','projects','staff','partners','affiliates','franchises','applications','tickets','payments','notifications'];
 const coll=kind=>DEMO_KINDS.includes(kind)?(db.demoData[kind]=db.demoData[kind]||[]):(db[kind]=db[kind]||[]);
+
+/* Picture field for EVERY admin form: upload from gallery (compressed in
+   browser to max 900px JPEG) or paste an image URL, with preview + remove. */
+const imgField=(name,label,value)=>{
+ const v=value||'';const isData=String(v).startsWith('data:');
+ return `<div class="img-field"><label>🖼️ ${label||'Picture / image'}</label>
+ <img class="preview" alt="" src="${esc(v)}" ${v?'':'style="display:none"'}>
+ <label style="font-weight:600">Upload picture from gallery</label>
+ <input type="file" accept="image/*" data-imgfile="${name}">
+ <label style="font-weight:600">…or paste image URL</label>
+ <input name="${name}" data-imgurl="${name}" value="${esc(isData?'':v)}" placeholder="https://…">
+ <input type="hidden" name="${name}__data" value="${esc(isData?v:'')}">
+ <p style="margin:.5rem 0 0"><button type="button" class="btn small ghost" data-imgremove="${name}">🗑️ Remove picture</button></p></div>`;};
+const imgVal=(fd,name)=>String(fd.get(name+'__data')||fd.get(name)||'');
+function compressImage(file,cb){
+ if(!file||!/^image\//.test(file.type)){toast('Please choose an image file.');return;}
+ const url=URL.createObjectURL(file);const img=new Image();
+ img.onload=()=>{URL.revokeObjectURL(url);
+  const make=(max,q)=>{const scale=Math.min(1,max/Math.max(img.width,img.height));
+   const cv=document.createElement('canvas');
+   cv.width=Math.max(1,Math.round(img.width*scale));
+   cv.height=Math.max(1,Math.round(img.height*scale));
+   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+   return cv.toDataURL('image/jpeg',q);};
+  let out=make(900,.8);
+  if(out.length>650000)out=make(700,.62);
+  if(out.length>900000){toast('This picture is too large even after compression. Choose a smaller picture.');return;}
+  cb(out);};
+ img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not read this picture. Try another image.');};
+ img.src=url;}
+function bindImgFields(scope){
+ (scope||document).querySelectorAll('[data-imgfile]').forEach(inp=>{
+  inp.onchange=()=>{const name=inp.dataset.imgfile;const box=inp.closest('.img-field');
+   compressImage(inp.files&&inp.files[0],data=>{
+    box.querySelector(`[name="${name}__data"]`).value=data;
+    box.querySelector(`[data-imgurl="${name}"]`).value='';
+    const pv=box.querySelector('img.preview');pv.src=data;pv.style.display='block';
+    toast('Picture added. Press Save to keep it.');});};});
+ (scope||document).querySelectorAll('[data-imgurl]').forEach(inp=>{
+  inp.oninput=()=>{const name=inp.dataset.imgurl;const box=inp.closest('.img-field');
+   box.querySelector(`[name="${name}__data"]`).value='';
+   const pv=box.querySelector('img.preview');
+   if(inp.value.trim()){pv.src=inp.value.trim();pv.style.display='block';}
+   else pv.style.display='none';};});
+ (scope||document).querySelectorAll('[data-imgremove]').forEach(btn=>{
+  btn.onclick=()=>{const name=btn.dataset.imgremove;const box=btn.closest('.img-field');
+   box.querySelector(`[name="${name}__data"]`).value='';
+   box.querySelector(`[data-imgurl="${name}"]`).value='';
+   box.querySelector(`[data-imgfile="${name}"]`).value='';
+   box.querySelector('img.preview').style.display='none';};});}
 const FIELDS={
- services:['name','brand','desc','price','unit','active'],products:['name','category','price','stock','desc','url','image','variants'],
- pricing:['name','price','period','features','featured'],coupons:['code','discount','active'],
- courses:['name','lessons','price','desc','active'],students:['name','email','course','progress'],
- news:['title','body','date'],jobs:['title','brand','desc','location'],
- reviews:['name','rating','division','text','approved'],portfolio:['title','brand','desc','url','image'],
- solutions:['title','desc'],innovation:['title','desc'],faq:['q','a'],
- departments:['name','division'],policies:['title','body'],documents:['title','kind','note','url'],
- invoices:['client','division','amount','status','due'],expenses:['title','division','amount','date','status'],
- crm:['name','stage','division','phone','email','note'],tasks:['title','project','assignee','deadline','status'],
- media:['title','url','kind','alt'],languages:['code','name','active'],
- commissions:['partner','rate','amount','status'],inquiries:['kind','name','phone','division','subject','message','status'],
- orders:['customer','brand','total','status','date'],customers:['name','email','phone','orders'],
- projects:['name','brand','client','progress','status','deadline'],
- staff:['name','role','department','email','phone'],
- partners:['name','phone','email','division','status','code'],affiliates:['name','phone','email','division','status','code'],
- franchises:['name','phone','email','division','status'],applications:['name','phone','division','role','status'],
- tickets:['name','phone','division','reference','message','status','reply'],
- payments:['ref','method','amount','status','date'],notifications:['text','read']};
-const LABELS={desc:'Description',brand:'Division',division:'Division',q:'Question',a:'Answer',url:'URL / link',image:'Image URL',variants:'Variants (comma separated)',features:'Features (comma separated)',alt:'Alt text'};
+ services:['name','brand','desc','price','unit','active','image'],products:['name','category','price','stock','desc','url','image','variants'],
+ pricing:['name','price','period','features','featured','image'],coupons:['code','discount','active','image'],
+ courses:['name','lessons','price','desc','active','image'],students:['name','email','course','progress','image'],
+ news:['title','body','date','image'],jobs:['title','brand','desc','location','image'],
+ reviews:['name','rating','division','text','approved','image'],portfolio:['title','brand','desc','url','image'],
+ solutions:['title','desc','image'],innovation:['title','desc','image'],faq:['q','a','image'],
+ departments:['name','division','image'],policies:['title','body','image'],documents:['title','kind','note','url','image'],
+ invoices:['client','division','amount','status','due','image'],expenses:['title','division','amount','date','status','image'],
+ crm:['name','stage','division','phone','email','note','image'],tasks:['title','project','assignee','deadline','status','image'],
+ media:['title','url','kind','alt','image'],languages:['code','name','active','image'],
+ commissions:['partner','rate','amount','status','image'],inquiries:['kind','name','phone','division','subject','message','status','image'],
+ orders:['customer','brand','total','status','date','image'],customers:['name','email','phone','orders','image'],
+ projects:['name','brand','client','progress','status','deadline','image'],
+ staff:['name','role','department','email','phone','image'],
+ partners:['name','phone','email','division','status','code','image'],affiliates:['name','phone','email','division','status','code','image'],
+ franchises:['name','phone','email','division','status','image'],applications:['name','phone','division','role','status','image'],
+ tickets:['name','phone','division','reference','message','status','reply','image'],
+ payments:['ref','method','amount','status','date','image'],notifications:['text','read','image'],
+ customSettings:['key','value','image']};
+const LABELS={desc:'Description',brand:'Division',division:'Division',q:'Question',a:'Answer',url:'URL / link',image:'Picture / image',variants:'Variants (comma separated)',features:'Features (comma separated)',alt:'Alt text'};
 const editBtn=(kind,id)=>`<button class="btn small navy" data-edit="${kind}:${id}">✏️ Edit</button>`;
 const delBtn=(kind,id)=>`${editBtn(kind,id)} <button class="btn small ghost" data-del="${kind}:${id}">🗑️ Delete</button>`;
 const addBtn=(kind,label)=>`<p style="margin:.6rem 0"><button class="btn small gold" data-addnew="${kind}">➕ ${label||'Add new'}</button></p>`;
@@ -90,7 +145,9 @@ function openEdit(kind,id){
  const brandOpts=v=>db.brands.map(b=>`<option value="${b.id}" ${v===b.id?'selected':''}>${esc(b.name)}</option>`).join('')
   +`<option value="company" ${v==='company'?'selected':''}>RONAQ COMPANY (HQ)</option>`;
  const fieldHtml=f=>{
-  const v=item[f];const label=LABELS[f]||f.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+  const v=item[f];
+  if(f==='image')return imgField('image','Picture / image',v);
+  if(kind==='media'&&f==='url')return imgField('url','Picture / image',v);const label=LABELS[f]||f.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
   if(f==='brand'||f==='division')return `<label>${label}</label><select name="${f}">${brandOpts(v)}</select>`;
   if(typeof v==='boolean'||['active','approved','featured','read'].includes(f))
    return `<label><input type="checkbox" name="${f}" ${v!==false?'checked':''} style="width:auto"> ${label}</label>`;
@@ -105,14 +162,15 @@ function openEdit(kind,id){
   ${fields.map(fieldHtml).join('')}
   <div class="row" style="margin-top:1rem"><button class="btn small gold">${isNew?'Add':'Save changes'}</button>
   <button type="button" class="btn small ghost" id="editCancel">Cancel</button></div></form>`;
- document.body.appendChild(ov);
+ document.body.appendChild(ov);bindImgFields(ov);
  ov.querySelector('#editCancel').onclick=()=>ov.remove();
  ov.onclick=e=>{if(e.target===ov)ov.remove();};
  ov.querySelector('#editForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
   db=RonaqDB.load();const arr=coll(kind);
   const target=isNew?{}:(arr.find(x=>String(x.id)===String(id))||arr[+id]||{});
   fields.forEach(f=>{
-   if(['active','approved','featured','read'].includes(f))target[f]=!!fd.get(f);
+   if(f==='image'||(kind==='media'&&f==='url'))target[f]=imgVal(fd,f);
+   else if(['active','approved','featured','read'].includes(f))target[f]=!!fd.get(f);
    else if(['variants','features'].includes(f))target[f]=String(fd.get(f)||'').split(',').map(x=>x.trim()).filter(Boolean);
    else if(['price','stock','progress','lessons','amount','rating','orders','total'].includes(f)){
      const n=fd.get(f);target[f]=n===''?'':+n;}
@@ -122,7 +180,7 @@ function openEdit(kind,id){
     :kind==='invoices'?'DEMO-INV-'+Math.floor(100+Math.random()*900):Date.now();
    arr.unshift(target);}
   RonaqDB.log(db,(isNew?'Added to ':'Edited ')+kind+': '+(target.name||target.title||target.id||''));
-  save(isNew?'Added.':'Saved.');ov.remove();render();};
+  if(save(isNew?'Added.':'Saved.')){ov.remove();render();}};
 }
 function section(route){
  const D=db.demoData;
@@ -174,11 +232,13 @@ function section(route){
    <label>Description</label><textarea name="desc"></textarea>
    <label>Logo icon</label><input name="icon" maxlength="4" value="🏢">
    <label>Brand colour</label><input name="color" type="color" value="#c9a227">
+   ${imgField('logoImage','Division logo picture','')}
+   ${imgField('banner','Division banner picture','')}
    <p><button class="btn small gold">Add division</button></p></form>
   <div style="height:1.4rem"></div>
   <p class="sub">Control each division independently — identity, branding, text and status. Changes reflect on the public website on this device immediately (demo).</p>
   <div class="grid2">${db.brands.map(b=>`<form class="form div-form" data-id="${b.id}">
-   <div class="row"><div class="div-mark" style="--dc:${esc(b.color)}">${b.icon}</div>
+   <div class="row"><div class="div-mark" style="--dc:${esc(b.color)}">${b.logoImage?`<img src="${esc(b.logoImage)}" alt="">`:b.icon}</div>
    <div><h3 style="margin:0">${esc(b.name)}</h3><span class="tag">${esc(b.category)}</span>
    ${b.id==='mart'?'<span class="tag red">Only e-commerce division</span>':''}</div></div>
    <label>Division name</label><input name="name" value="${esc(b.name)}" required>
@@ -189,6 +249,8 @@ function section(route){
    <label>Brand colour</label><input name="color" type="color" value="${esc(b.color)}">
    <label>Live website URL</label><input name="url" value="${esc(b.url||'')}" placeholder="https://…">
    <label>Services (comma separated)</label><input name="services" value="${esc((b.services||[]).join(', '))}">
+   ${imgField('logoImage','Division logo picture',b.logoImage)}
+   ${imgField('banner','Division banner picture',b.banner)}
    <label><input type="checkbox" name="active" ${b.active?'checked':''} style="width:auto"> Active on public website</label>
    <p class="row"><button class="btn small">Save division</button> <button type="button" class="btn small ghost" data-deldiv="${b.id}">🗑️ Delete division</button></p></form>`).join('')}</div>`;
  }
@@ -200,7 +262,7 @@ function section(route){
    <label>Description</label><textarea name="desc"></textarea>
    <label>Price (Rs, blank = on inquiry)</label><input name="price" type="number" min="0">
    <label>Unit</label><input name="unit" placeholder="project / month / video…">
-   <p><button class="btn small">Add service</button></p></form>
+   ${imgField('image','Service picture','')}<p><button class="btn small">Add service</button></p></form>
   <div style="height:1.2rem"></div>
   ${table(['Service','Division','Price',''],
    db.services.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="sub">${esc(s.desc)}</span></td>
@@ -216,7 +278,7 @@ function section(route){
    <label>Price (Rs)</label><input name="price" type="number" min="0">
    <label>Stock</label><input name="stock" type="number" min="0" value="5">
    <label>Description</label><textarea name="desc"></textarea>
-   <p><button class="btn small">Add product</button></p></form>
+   ${imgField('image','Product picture','')}<p><button class="btn small">Add product</button></p></form>
   <div style="height:1.2rem"></div>
   ${table(['Product','Category','Price','Stock',''],
    db.products.filter(p=>p.brand==='mart').map(p=>`<tr><td><b>${esc(p.name)}</b></td>
@@ -234,7 +296,7 @@ function section(route){
   return `<form class="form" id="clientForm"><h3>Add client (demo)</h3>
    <label>Name</label><input name="name" required>
    <label>Email</label><input name="email" type="email">
-   <p><button class="btn small">Add client</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Client picture','')}<p><button class="btn small">Add client</button></p></form><div style="height:1.2rem"></div>`
    +table(['Client','Email','Orders',''],
     D.customers.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.email||'')}</td><td>${esc(c.orders||0)}</td><td>${delBtn('customers',c.id)}</td></tr>`));
  }
@@ -244,7 +306,7 @@ function section(route){
    <label>Division</label><select name="brand">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
    <label>Client</label><input name="client">
    <label>Progress %</label><input name="progress" type="number" min="0" max="100" value="0">
-   <p><button class="btn small">Add project</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Project picture','')}<p><button class="btn small">Add project</button></p></form><div style="height:1.2rem"></div>`
    +table(['Project','Division','Client','Progress','Status',''],
     D.projects.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(brand(p.brand).name||p.brand)}</td>
      <td>${esc(p.client||'')}</td><td>${esc(p.progress)}%</td><td>${esc(p.status)}</td><td>${delBtn('projects',p.id)}</td></tr>`));
@@ -282,7 +344,7 @@ function section(route){
     <option>Partner</option><option>Student</option></select>
    <label>Division</label><select name="division">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
    <label>Note / last communication</label><textarea name="note"></textarea>
-   <p><button class="btn small">Add to CRM</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Client picture','')}<p><button class="btn small">Add to CRM</button></p></form><div style="height:1.2rem"></div>`
    +table(['Name','Stage','Division','Note',''],
     (db.crm||[]).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td><span class="tag gold">${esc(c.stage)}</span></td>
      <td>${esc(brand(c.division).name||c.division)}</td><td>${esc(c.note||'')}</td><td>${delBtn('crm',c.id)}</td></tr>`));
@@ -293,7 +355,7 @@ function section(route){
    <label>Project</label><input name="project">
    <label>Assignee</label><input name="assignee" placeholder="Employee name">
    <label>Deadline</label><input name="deadline" type="date">
-   <p><button class="btn small">Assign task</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Task picture','')}<p><button class="btn small">Assign task</button></p></form><div style="height:1.2rem"></div>`
    +table(['Task','Project','Assignee','Deadline','Status',''],
     db.tasks.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(t.project||'')}</td>
      <td>${esc(t.assignee||'')}</td><td>${esc(t.deadline||'—')}</td>
@@ -307,7 +369,7 @@ function section(route){
    <label>Division</label><select name="division">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
    <label>Amount (Rs)</label><input name="amount" type="number" min="0">
    <label>Due date</label><input name="due" type="date">
-   <p><button class="btn small">Create invoice</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Invoice picture / logo','')}<p><button class="btn small">Create invoice</button></p></form><div style="height:1.2rem"></div>`
    +table(['Invoice','Client','Division','Amount','Status','Due',''],
     (db.invoices||[]).map(i=>`<tr><td><b>${esc(i.id)}</b></td><td>${esc(i.client)}</td>
      <td>${esc(brand(i.division).name||i.division)}</td><td>Rs ${esc(i.amount)}</td>
@@ -321,7 +383,7 @@ function section(route){
     ${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
    <label>Amount (Rs)</label><input name="amount" type="number" min="0">
    <label>Date</label><input name="date" type="date">
-   <p><button class="btn small">Record expense</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Receipt picture','')}<p><button class="btn small">Record expense</button></p></form><div style="height:1.2rem"></div>`
    +table(['Expense','Division','Amount','Date','Status',''],
     (db.expenses||[]).map(e=>`<tr><td><b>${esc(e.title)}</b></td>
      <td>${e.division==='company'?'HQ':esc(brand(e.division).name||e.division)}</td>
@@ -332,12 +394,12 @@ function section(route){
    <form class="form" id="policyForm"><h3>Add company policy</h3>
     <label>Title</label><input name="title" required>
     <label>Body</label><textarea name="body"></textarea>
-    <p><button class="btn small">Save policy</button></p></form>
+    ${imgField('image','Policy picture','')}<p><button class="btn small">Save policy</button></p></form>
    <form class="form" id="docForm"><h3>Add corporate document</h3>
     <label>Title</label><input name="title" required>
     <label>Kind</label><input name="kind" placeholder="Company / Branding / Legal…">
     <label>Note</label><textarea name="note"></textarea>
-    <p><button class="btn small">Save document record</button></p></form></div>
+    ${imgField('image','Document picture','')}<p><button class="btn small">Save document record</button></p></form></div>
   <div style="height:1.2rem"></div><h3>Company policies</h3>
   ${table(['Policy','Body',''],(db.policies||[]).map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.body||'')}</td><td>${delBtn('policies',x.id)}</td></tr>`))}
   <h3 style="margin-top:1.6rem">Corporate documents</h3>
@@ -355,6 +417,7 @@ function section(route){
    ${chk('showPartners','Partnerships section')}
    ${chk('showDivisions','Divisions section')}
    ${chk('showReviews','Customer reviews section (approved only)')}
+   ${imgField('heroImage','Homepage hero picture',db.settings.heroImage)}
    <p><button class="btn small">Save homepage</button></p></form>`;
  }
  if(route==='navmgr'){
@@ -367,6 +430,7 @@ function section(route){
   return `<form class="form" id="navForm"><h3>Custom navigation management</h3>
    <p class="sub">Tick the items shown in the public website header, in this order. Shopping links never appear in corporate navigation.</p>
    ${Object.keys(labels).map(k=>`<label><input type="checkbox" name="nav" value="${k}" ${cur.includes(k)?'checked':''} style="width:auto"> ${labels[k]}</label>`).join('')}
+   ${imgField('logoImage','Company logo picture (header)',db.settings.logoImage)}
    <p><button class="btn small">Save navigation</button></p></form>
   <div class="card" style="margin-top:1.2rem"><h3>Menu order</h3>
   <p class="sub">Move items up/down or remove them. Changes save immediately.</p>
@@ -396,10 +460,10 @@ function section(route){
     <option value="affiliate">Affiliate</option></select>
    <label>Temporary password (8+ characters — user changes it in profile)</label>
    <input name="password" type="password" required minlength="8">
-   <p><button class="btn small gold">Create account</button></p></form>
+   ${imgField('image','Profile picture','')}<p><button class="btn small gold">Create account</button></p></form>
   <div style="height:1.2rem"></div><h3>Accounts on this device</h3>
   ${table(['Name','Email','Role','Created',''],
-   accounts.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.email)}</td>
+   accounts.map(a=>`<tr><td>${a.image?`<img class="thumb" src="${esc(a.image)}" alt=""> `:''}<b>${esc(a.name)}</b></td><td>${esc(a.email)}</td>
     <td><span class="tag gold">${esc(String(a.role).replace(/_/g,' '))}</span></td>
     <td>${esc((a.created||'').slice(0,10))}</td>
     <td><button class="btn small navy" data-editacct="${esc(a.email)}">✏️ Edit</button> <button class="btn small ghost" data-delacct="${esc(a.email)}">🗑️ Delete</button></td></tr>`))}`;
@@ -411,12 +475,13 @@ function section(route){
    <h3>${esc(r.replace(/_/g,' '))}</h3>
    <label>Permissions (one per line)</label>
    <textarea name="perms" rows="${Math.max(3,R[r].length)}">${esc(R[r].join('\n'))}</textarea>
+   ${imgField('image','Role picture',(db.roleImages||{})[r])}
    <p class="row"><button class="btn small">Save ${esc(r.replace(/_/g,' '))}</button>
    <button type="button" class="btn small ghost" data-delrole="${r}">🗑️ Delete role</button></p></form>`).join('')}
   <form class="form" id="roleAddForm"><h3>➕ Add role</h3>
    <label>Role name (e.g. brand_manager)</label><input name="role" required>
    <label>Permissions (one per line)</label><textarea name="perms"></textarea>
-   <p><button class="btn small gold">Add role</button></p></form>
+   ${imgField('image','Role picture','')}<p><button class="btn small gold">Add role</button></p></form>
   <div class="card" style="margin-top:1.2rem"><h3>Language management</h3>
    ${addBtn('languages','Add language')}
    ${table(['Language','Code','Active',''],(db.languages||[]).map((l,ix)=>`<tr><td><b>${esc(l.name)}</b></td><td>${esc(l.code)}</td><td>${l.active?'Yes':'No'}</td><td>${delBtn('languages',l.id??ix)}</td></tr>`))}
@@ -430,12 +495,12 @@ function section(route){
      ${['super_admin','brand_admin','manager','staff','support_agent'].map(r=>`<option>${r}</option>`).join('')}</select>
     <label>Department</label><select name="department">
      ${(db.departments||[]).map(d=>`<option>${esc(d.name)}</option>`).join('')}</select>
-    <p><button class="btn small">Add employee</button></p></form>
+    ${imgField('image','Employee picture','')}<p><button class="btn small">Add employee</button></p></form>
    <form class="form" id="deptForm"><h3>Add department</h3>
     <label>Department name</label><input name="name" required>
     <label>Division</label><select name="division"><option value="company">RONAQ COMPANY (group)</option>
      ${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
-    <p><button class="btn small">Add department</button></p></form></div>
+    ${imgField('image','Department picture','')}<p><button class="btn small">Add department</button></p></form></div>
   <div style="height:1.2rem"></div>
   <h3>Employees</h3>
   ${table(['Name','Role','Department',''],
@@ -481,6 +546,8 @@ function section(route){
    <label>Company history (verified facts only)</label><textarea name="history">${esc(C.history||'')}</textarea>
    <label>About page text</label><textarea name="about">${esc(db.pages.about||'')}</textarea>
    <label>Founder &amp; CEO profile</label><textarea name="founder">${esc(db.pages.founder)}</textarea>
+   ${imgField('heroImage','Homepage hero picture',db.settings.heroImage)}
+   ${imgField('founderImage','Founder / leadership picture',db.settings.founderImage)}
    <p><button class="btn small">Save content</button></p></form>`;
  }
  if(route==='news'){
@@ -488,12 +555,12 @@ function section(route){
    <form class="form" id="newsForm"><h3>Publish company news</h3>
     <label>Title</label><input name="title" required>
     <label>Body</label><textarea name="body"></textarea>
-    <p><button class="btn small">Publish</button></p></form>
+    ${imgField('image','News picture','')}<p><button class="btn small">Publish</button></p></form>
    <form class="form" id="jobForm"><h3>Publish a genuine vacancy</h3>
     <label>Job title</label><input name="title" required>
     <label>Division</label><select name="brand">${db.brands.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
     <label>Description</label><textarea name="desc"></textarea>
-    <p><button class="btn small">Publish job</button></p></form></div>
+    ${imgField('image','Job picture','')}<p><button class="btn small">Publish job</button></p></form></div>
   <div style="height:1.2rem"></div><h3>Published news</h3>
   ${table(['Date','Title',''],db.news.map((n,i)=>`<tr><td>${esc(n.date||'')}</td>
    <td><b>${esc(n.title)}</b></td><td>${delBtn('news',i)}</td></tr>`))}
@@ -512,7 +579,7 @@ function section(route){
    <label>Price (Rs, blank = on inquiry)</label><input name="price" type="number" min="0">
    <label>Period</label><input name="period" placeholder="project / month / custom">
    <label>Features (comma separated)</label><input name="features">
-   <p><button class="btn small">Add package</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Package picture','')}<p><button class="btn small">Add package</button></p></form><div style="height:1.2rem"></div>`
    +table(['Package','Price','Period',''],
     db.pricing.map(p=>`<tr><td><b>${esc(p.name)}</b></td>
      <td>${p.price?'Rs '+esc(p.price):'On inquiry'}</td><td>${esc(p.period)}</td>
@@ -526,7 +593,7 @@ function section(route){
    <label>Course name</label><input name="name" required>
    <label>Lessons</label><input name="lessons" type="number" min="0" value="8">
    <label>Fee (Rs, blank = on inquiry)</label><input name="price" type="number" min="0">
-   <p><button class="btn small">Add course</button></p></form><div style="height:1.2rem"></div>`
+   ${imgField('image','Course picture','')}<p><button class="btn small">Add course</button></p></form><div style="height:1.2rem"></div>`
    +table(['Course','Lessons','Fee',''],
     db.courses.map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.lessons)}</td>
      <td>${c.price?'Rs '+esc(c.price):'On inquiry'}</td><td>${delBtn('courses',c.id)}</td></tr>`))
@@ -567,12 +634,15 @@ function section(route){
      <td>${r.approved?'Yes':'No'}</td><td>${delBtn('reviews',r.id??ix)}</td></tr>`));
  }
  if(route==='media'){
-  return `<p class="sub">Images and media used across the website. Add by URL, or upload a small image (demo: stored on this device).</p>`
+  return `<p class="sub">Images and media used across the website. Add by URL, or upload a picture from the gallery (compressed, stored on this device in demo mode).</p>`
    +addBtn('media','Add media by URL')
    +`<form class="form" id="mediaUploadForm"><h3>Upload image (demo)</h3>
      <label>Title</label><input name="title" required>
-     <label>Image file (max 500 KB)</label><input name="file" type="file" accept="image/*" required>
-     <p><button class="btn small">Upload</button></p></form><div style="height:1.2rem"></div>`
+     <label>Kind</label><input name="kind" value="image">
+     <label>Alt text</label><input name="alt">
+     ${imgField('url','Picture / image','')}
+     <p><button class="btn small">Add picture</button></p>
+     <p class="sub">Pictures are compressed in the browser (max 900px) before saving on this device.</p></form><div style="height:1.2rem"></div>`
    +table(['Preview','Title','Kind',''],
     (db.media||[]).map((m,ix)=>`<tr><td>${m.url?`<img src="${esc(m.url)}" alt="${esc(m.alt||'')}" style="width:72px;height:48px;object-fit:cover;border-radius:8px">`:''}</td>
      <td><b>${esc(m.title||'')}</b></td><td>${esc(m.kind||'image')}</td><td>${delBtn('media',m.id??ix)}</td></tr>`));
@@ -595,22 +665,73 @@ function section(route){
    (db.activity||[]).map(a=>`<tr><td>${esc((a.at||'').slice(0,19).replace('T',' '))}</td><td>${esc(a.text)}</td></tr>`));
  }
  if(route==='settings'){
-  return `<form class="form" id="settingsForm"><h3>Group settings</h3>
-   <label>Company name</label><input name="company" value="${esc(db.settings.company)}">
-   <label>Tagline</label><input name="tagline" value="${esc(db.settings.tagline)}">
-   <label>WhatsApp number (international, digits only)</label><input name="whatsapp" value="${esc(db.settings.whatsapp)}">
-   <label>Public email (blank until owner adds)</label><input name="email" value="${esc(db.settings.email||'')}">
-   <label>Address (blank until owner adds)</label><input name="address" value="${esc(db.settings.address||'')}">
-   <label>Facebook URL</label><input name="social_facebook" value="${esc((db.settings.social||{}).facebook||'')}">
-   <label>Instagram URL</label><input name="social_instagram" value="${esc((db.settings.social||{}).instagram||'')}">
-   <label>TikTok URL</label><input name="social_tiktok" value="${esc((db.settings.social||{}).tiktok||'')}">
-   <label>YouTube URL</label><input name="social_youtube" value="${esc((db.settings.social||{}).youtube||'')}">
-   <label>LinkedIn URL</label><input name="social_linkedin" value="${esc((db.settings.social||{}).linkedin||'')}">
-   <label>SEO title</label><input name="seoTitle" value="${esc(db.settings.seoTitle||'')}">
-   <label>SEO description</label><textarea name="seoDescription">${esc(db.settings.seoDescription||'')}</textarea>
-   <p><button class="btn small">Save settings</button></p></form>
+  const S=db.settings;const C=Object.assign({},RonaqDB.DEFAULT_COLORS,S.colors||{});
+  const col=(k,label)=>`<div><label>${label}</label>
+   <input type="color" name="color_${k}" value="${esc(C[k])}" data-color="${k}"></div>`;
+  const chk=(name,label,val)=>`<label class="checkline"><input type="checkbox" name="${name}" ${val?'checked':''}> ${label}</label>`;
+  return `<form class="form" id="colorsForm"><h3>🎨 Company colours</h3>
+   <p class="sub">Change the whole company colours. Pickers preview live here — press
+   <b>Apply colours</b> to save them for the public website and this admin (demo, this device).</p>
+   <div class="color-grid">
+   ${col('navy','Primary navy')}${col('navy2','Navy shade 2')}${col('navy3','Navy shade 3')}
+   ${col('red','Red accent')}${col('red2','Red hover')}${col('gold','Gold highlight')}
+   ${col('gold2','Gold light')}${col('button','Button colour')}${col('buttonText','Button text colour')}
+   ${col('bg','Background (light)')}${col('surface','Card surface (light)')}
+   ${col('text','Text (light)')}${col('muted','Muted text (light)')}${col('line','Border (light)')}
+   ${col('darkBg','Background (dark)')}${col('darkSurface','Card surface (dark)')}
+   ${col('darkText','Text (dark)')}${col('darkMuted','Muted text (dark)')}${col('darkLine','Border (dark)')}
+   </div>
+   <div class="row" style="margin-top:1rem"><button class="btn small gold">Apply colours</button>
+   <button type="button" class="btn small ghost" id="colorsResetBtn">Reset to default colours</button></div>
+   <p class="sub">Preview: <button type="button" class="btn small">Button</button>
+   <button type="button" class="btn small gold">Gold button</button>
+   <button type="button" class="btn small navy">Navy button</button></p></form>
+  <div style="height:1.4rem"></div>
+  <form class="form" id="settingsForm"><h3>⚙️ Complete company settings</h3>
+   <label>Company name</label><input name="company" value="${esc(S.company)}">
+   <label>Tagline</label><input name="tagline" value="${esc(S.tagline)}">
+   ${imgField('logoImage','Company logo picture',S.logoImage)}
+   ${imgField('faviconImage','Favicon / app icon picture',S.faviconImage)}
+   ${imgField('heroImage','Homepage hero picture',S.heroImage)}
+   ${imgField('founderImage','Founder / leadership picture',S.founderImage)}
+   <label>Phone</label><input name="phone" value="${esc(S.phone||'')}">
+   <label>WhatsApp number (international, digits only)</label><input name="whatsapp" value="${esc(S.whatsapp)}">
+   <label>Public email (blank until owner adds)</label><input name="email" value="${esc(S.email||'')}">
+   <label>Address (blank until owner adds)</label><input name="address" value="${esc(S.address||'')}">
+   <label>Footer text</label><textarea name="footerText">${esc(S.footerText||'')}</textarea>
+   <label>Facebook URL</label><input name="social_facebook" value="${esc((S.social||{}).facebook||'')}">
+   <label>Instagram URL</label><input name="social_instagram" value="${esc((S.social||{}).instagram||'')}">
+   <label>TikTok URL</label><input name="social_tiktok" value="${esc((S.social||{}).tiktok||'')}">
+   <label>YouTube URL</label><input name="social_youtube" value="${esc((S.social||{}).youtube||'')}">
+   <label>LinkedIn URL</label><input name="social_linkedin" value="${esc((S.social||{}).linkedin||'')}">
+   <label>SEO title</label><input name="seoTitle" value="${esc(S.seoTitle||'')}">
+   <label>SEO description</label><textarea name="seoDescription">${esc(S.seoDescription||'')}</textarea>
+   <label>Language</label><select name="language">
+    <option value="en" ${S.language==='en'?'selected':''}>English</option></select>
+   <label>Currency symbol / word</label><input name="currency" value="${esc(S.currency||'Rs')}">
+   <label>Announcement bar text</label><input name="announcement" value="${esc(S.announcement||'')}" placeholder="Shown at the top of the public website">
+   ${chk('announcementOn','Show announcement bar',S.announcementOn)}
+   ${chk('maintenance','Maintenance mode (public site shows a notice)',S.maintenance)}
+   <label>Maintenance notice text</label><textarea name="maintenanceText">${esc(S.maintenanceText||'')}</textarea>
+   ${chk('registrationOpen','Registration open (new accounts allowed)',S.registrationOpen!==false)}
+   ${chk('codEnabled','Cash on Delivery enabled (RONAQ MART)',S.codEnabled!==false)}
+   <label>Delivery charge (RONAQ MART)</label><input name="deliveryCharge" type="number" min="0" value="${esc(S.deliveryCharge??200)}">
+   <label>Free delivery above</label><input name="freeDeliveryAbove" type="number" min="0" value="${esc(S.freeDeliveryAbove??5000)}">
+   <label>Affiliate / partner commission %</label><input name="commissionPercent" type="number" min="0" max="100" value="${esc(S.commissionPercent??10)}">
+   <label>Reward points per order</label><input name="rewardPointsPerOrder" type="number" min="0" value="${esc(S.rewardPointsPerOrder??10)}">
+   <label>Reward point value (per point)</label><input name="rewardPointValue" type="number" min="0" step="0.01" value="${esc(S.rewardPointValue??1)}">
+   <p><button class="btn small">Save all settings</button></p></form>
+  <div class="card" style="margin-top:1.4rem"><h3>➕ Custom settings</h3>
+   <p class="sub">Add any extra setting row (name, value and picture). Edit and delete like everything else.</p>
+   ${addBtn('customSettings','Add custom setting')}
+   ${table(['Picture','Setting','Value',''],
+    (db.customSettings||[]).map((x,ix)=>`<tr>
+     <td>${x.image?`<img class="thumb" src="${esc(x.image)}" alt="">`:''}</td>
+     <td><b>${esc(x.key||'')}</b></td><td>${esc(x.value||'')}</td>
+     <td>${delBtn('customSettings',x.id??ix)}</td></tr>`))}</div>
   <div class="card" style="margin-top:1.2rem"><h3>Security &amp; backend status</h3>
-   <p><span class="demo-flag">Demo mode</span> Authentication, database and payments are not connected yet.</p>
+   <p><span class="demo-flag">Demo mode</span> Authentication, database and payments are not connected yet.
+   Colours, pictures and settings save on this device and reflect on the public website on the same origin.</p>
    <p class="sub">Production path: owner creates a free Supabase project, runs the SQL migrations in the repository, and sets his own Super Admin password. No secret keys are stored in this website. Payment gateways (JazzCash/Easypaisa merchant APIs) connect only with official credentials — manual confirmation until then.</p>
    <div class="row"><button class="btn small navy" id="exportBtn">Export demo data (JSON)</button>
    <button class="btn small ghost" id="resetBtn">Reset demo data</button></div></div>`;
@@ -618,7 +739,7 @@ function section(route){
  return `<div class="empty">Section not found.</div>`;
 }
 function render(){
- db=RonaqDB.load();
+ db=RonaqDB.load();RonaqDB.applyBranding(db);
  const user=JSON.parse(localStorage.getItem('ronaq_admin')||'null');
  if(user&&!RonaqDB.isOwnerEmail(user.email)){
   localStorage.removeItem('ronaq_admin');loginView();
@@ -627,7 +748,7 @@ function render(){
  const route=(location.hash.replace('#/','')||'dashboard').split('/')[0];
  $('#app').innerHTML=`<div class="admin-shell">
   <aside class="side">
-   <a class="logo" href="#/dashboard"><span class="logo-mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+   <a class="logo" href="#/dashboard"><span class="logo-mark">${db.settings.logoImage?`<img src="${esc(db.settings.logoImage)}" alt="">`:'R'}</span><span>RONAQ<small>COMPANY</small></span></a>
    <div class="who">Super Admin · ${esc(user.email)}<br><span class="demo-flag">Demo mode</span></div>
    <button class="iconbtn burger" id="sideBurger" aria-label="Menu">☰</button>
    <nav id="sideNav">${NAV.map(g=>`<h5>${g[0]}</h5>`+g[1].map(s=>
@@ -643,7 +764,7 @@ function render(){
   </main></div>`;
  const sb=$('#sideBurger');if(sb)sb.onclick=()=>$('#sideNav').classList.toggle('open');
  $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
-  document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);};
+  document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);RonaqDB.applyBranding(db);};
  $('#logoutBtn').onclick=()=>{localStorage.removeItem('ronaq_admin');location.hash='';render();};
  bind(route);
 }
@@ -654,70 +775,100 @@ function bind(route){
   b.name=fd.get('name');b.category=fd.get('category');b.tagline=fd.get('tagline');
   b.desc=fd.get('desc');b.icon=fd.get('icon')||b.icon;b.color=fd.get('color');
   b.url=fd.get('url');b.active=!!fd.get('active');
+  b.logoImage=imgVal(fd,'logoImage');b.banner=imgVal(fd,'banner');b.image=b.banner;
   b.services=String(fd.get('services')||'').split(',').map(s=>s.trim()).filter(Boolean);
   RonaqDB.log(db,'Division updated: '+b.name);save(b.name+' saved.');render();});
  const add=(id,fn)=>{const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();
   db=RonaqDB.load();fn(new FormData(f));save('Saved.');render();};};
  add('#svcForm',fd=>{db.services.push({id:Date.now(),brand:fd.get('brand'),name:fd.get('name'),
-  desc:fd.get('desc'),price:fd.get('price'),unit:fd.get('unit')});
+  desc:fd.get('desc'),price:fd.get('price'),unit:fd.get('unit'),image:imgVal(fd,'image')});
   RonaqDB.log(db,'Service added: '+fd.get('name'));});
  add('#prodForm',fd=>{db.products.push({id:Date.now(),brand:'mart',name:fd.get('name'),
   category:fd.get('category'),price:fd.get('price'),stock:+fd.get('stock')||0,
-  desc:fd.get('desc'),url:'',variants:[]});
+  desc:fd.get('desc'),url:'',variants:[],image:imgVal(fd,'image')});
   RonaqDB.log(db,'MART product added: '+fd.get('name'));});
  add('#clientForm',fd=>db.demoData.customers.push({id:Date.now(),name:fd.get('name'),
-  email:fd.get('email'),orders:0}));
+  email:fd.get('email'),orders:0,image:imgVal(fd,'image')}));
  add('#projForm',fd=>db.demoData.projects.push({id:Date.now(),name:fd.get('name'),
-  brand:fd.get('brand'),client:fd.get('client'),progress:+fd.get('progress')||0,status:'In Progress'}));
+  brand:fd.get('brand'),client:fd.get('client'),progress:+fd.get('progress')||0,status:'In Progress',image:imgVal(fd,'image')}));
  add('#empForm',fd=>db.demoData.staff.push({id:Date.now(),name:fd.get('name'),
-  role:fd.get('role'),department:fd.get('department')}));
+  role:fd.get('role'),department:fd.get('department'),image:imgVal(fd,'image')}));
  add('#deptForm',fd=>{db.departments=db.departments||[];
-  db.departments.push({id:Date.now(),name:fd.get('name'),division:fd.get('division')});});
+  db.departments.push({id:Date.now(),name:fd.get('name'),division:fd.get('division'),image:imgVal(fd,'image')});});
  add('#newsForm',fd=>{db.news.unshift({title:fd.get('title'),body:fd.get('body'),
-  date:new Date().toISOString().slice(0,10)});RonaqDB.log(db,'News published: '+fd.get('title'));});
- add('#jobForm',fd=>db.jobs.unshift({title:fd.get('title'),brand:fd.get('brand'),desc:fd.get('desc')}));
+  date:new Date().toISOString().slice(0,10),image:imgVal(fd,'image')});RonaqDB.log(db,'News published: '+fd.get('title'));});
+ add('#jobForm',fd=>db.jobs.unshift({title:fd.get('title'),brand:fd.get('brand'),desc:fd.get('desc'),image:imgVal(fd,'image')}));
  add('#priceForm',fd=>db.pricing.push({id:Date.now(),name:fd.get('name'),price:fd.get('price'),
   period:fd.get('period'),featured:false,
-  features:String(fd.get('features')||'').split(',').map(s=>s.trim()).filter(Boolean)}));
+  features:String(fd.get('features')||'').split(',').map(s=>s.trim()).filter(Boolean),image:imgVal(fd,'image')}));
  add('#courseForm',fd=>db.courses.push({id:Date.now(),brand:'academy',name:fd.get('name'),
-  lessons:+fd.get('lessons')||0,price:fd.get('price')}));
+  lessons:+fd.get('lessons')||0,price:fd.get('price'),image:imgVal(fd,'image')}));
  add('#contentForm',fd=>{db.settings.tagline=fd.get('tagline');db.settings.heroTitle=fd.get('heroTitle');db.settings.heroText=fd.get('heroText');
   db.company=db.company||{};db.company.intro=fd.get('intro');db.company.vision=fd.get('vision');
   db.company.mission=fd.get('mission');db.company.leadership=fd.get('leadership');
   db.company.history=fd.get('history');
   db.company.values=String(fd.get('values')||'').split(',').map(s=>s.trim()).filter(Boolean);
-  db.pages.founder=fd.get('founder');db.pages.about=fd.get('about');RonaqDB.log(db,'Company content updated');});
- add('#settingsForm',fd=>{['company','tagline','whatsapp','email','address','seoTitle','seoDescription']
-  .forEach(k=>db.settings[k]=fd.get(k));
+  db.pages.founder=fd.get('founder');db.pages.about=fd.get('about');
+  db.settings.heroImage=imgVal(fd,'heroImage');db.settings.founderImage=imgVal(fd,'founderImage');
+  RonaqDB.log(db,'Company content updated');});
+ add('#settingsForm',fd=>{
+  ['company','tagline','phone','whatsapp','email','address','footerText',
+   'seoTitle','seoDescription','language','currency','announcement','maintenanceText']
+   .forEach(k=>db.settings[k]=fd.get(k));
+  ['deliveryCharge','freeDeliveryAbove','commissionPercent','rewardPointsPerOrder','rewardPointValue']
+   .forEach(k=>{const n=fd.get(k);db.settings[k]=n===''?'':+n;});
+  ['announcementOn','maintenance','registrationOpen','codEnabled']
+   .forEach(k=>db.settings[k]=!!fd.get(k));
+  db.settings.logoImage=imgVal(fd,'logoImage');
+  db.settings.faviconImage=imgVal(fd,'faviconImage');
+  db.settings.heroImage=imgVal(fd,'heroImage');
+  db.settings.founderImage=imgVal(fd,'founderImage');
   db.settings.social=db.settings.social||{};
   ['facebook','instagram','tiktok','youtube','linkedin'].forEach(k=>db.settings.social[k]=fd.get('social_'+k));
-  RonaqDB.log(db,'Settings updated');});
+  RonaqDB.log(db,'Complete settings updated');});
+ const cf=$('#colorsForm');
+ if(cf){
+  const readColors=()=>{const colors={};
+   cf.querySelectorAll('[data-color]').forEach(i=>colors[i.dataset.color]=i.value);
+   return colors;};
+  cf.querySelectorAll('[data-color]').forEach(i=>i.oninput=()=>
+   RonaqDB.applyBranding({settings:{colors:readColors()}}));
+  cf.onsubmit=e=>{e.preventDefault();db=RonaqDB.load();
+   db.settings.colors=readColors();
+   RonaqDB.log(db,'Company colours updated');
+   if(save('Colours applied to the whole company.'))render();};
+  const cr=$('#colorsResetBtn');
+  if(cr)cr.onclick=()=>{if(!confirm('Reset company colours to the default navy, red and gold?'))return;
+   db=RonaqDB.load();db.settings.colors=Object.assign({},RonaqDB.DEFAULT_COLORS);
+   RonaqDB.log(db,'Company colours reset to default');
+   if(save('Colours reset to default.'))render();};}
  add('#divAddForm',fd=>{const name=String(fd.get('name')||'').trim();
   const id=name.toLowerCase().replace(/^ronaq\s+/,'').replace(/[^a-z0-9]+/g,'-')||('div-'+Date.now());
   db.brands.push({id:db.brands.some(b=>b.id===id)?id+'-'+Date.now():id,name,
    category:fd.get('category')||'Division',tagline:fd.get('tagline')||'',
    desc:fd.get('desc')||'',icon:fd.get('icon')||'🏢',color:fd.get('color')||'#c9a227',
-   url:'',active:true,services:[]});
+   url:'',active:true,services:[],logoImage:imgVal(fd,'logoImage'),banner:imgVal(fd,'banner'),image:imgVal(fd,'banner')});
   RonaqDB.log(db,'Division added: '+name);});
  add('#crmForm',fd=>{db.crm=db.crm||[];db.crm.unshift({id:Date.now(),name:fd.get('name'),
-  stage:fd.get('stage'),division:fd.get('division'),note:fd.get('note')});});
+  stage:fd.get('stage'),division:fd.get('division'),note:fd.get('note'),image:imgVal(fd,'image')});});
  add('#taskForm',fd=>db.tasks.unshift({id:Date.now(),title:fd.get('title'),
-  project:fd.get('project'),assignee:fd.get('assignee'),deadline:fd.get('deadline'),status:'Open'}));
+  project:fd.get('project'),assignee:fd.get('assignee'),deadline:fd.get('deadline'),status:'Open',image:imgVal(fd,'image')}));
  add('#invForm',fd=>{db.invoices=db.invoices||[];
   db.invoices.unshift({id:'DEMO-INV-'+Math.floor(100+Math.random()*900),client:fd.get('client'),
-   division:fd.get('division'),amount:fd.get('amount'),due:fd.get('due'),status:'Draft (demo)'});});
+   division:fd.get('division'),amount:fd.get('amount'),due:fd.get('due'),status:'Draft (demo)',image:imgVal(fd,'image')});});
  add('#expForm',fd=>{db.expenses=db.expenses||[];
   db.expenses.unshift({id:Date.now(),title:fd.get('title'),division:fd.get('division'),
-   amount:fd.get('amount'),date:fd.get('date'),status:'Recorded (demo)'});});
+   amount:fd.get('amount'),date:fd.get('date'),status:'Recorded (demo)',image:imgVal(fd,'image')});});
  add('#policyForm',fd=>{db.policies=db.policies||[];
-  db.policies.unshift({id:Date.now(),title:fd.get('title'),body:fd.get('body')});});
+  db.policies.unshift({id:Date.now(),title:fd.get('title'),body:fd.get('body'),image:imgVal(fd,'image')});});
  add('#docForm',fd=>{db.documents=db.documents||[];
-  db.documents.unshift({id:Date.now(),title:fd.get('title'),kind:fd.get('kind'),note:fd.get('note')});});
+  db.documents.unshift({id:Date.now(),title:fd.get('title'),kind:fd.get('kind'),note:fd.get('note'),image:imgVal(fd,'image')});});
  add('#homeForm',fd=>{db.homepage={};
   ['showSolutions','showInnovation','showPortfolio','showStats','showPartners','showDivisions','showReviews']
    .forEach(k=>db.homepage[k]=!!fd.get(k));
+  db.settings.heroImage=imgVal(fd,'heroImage');
   RonaqDB.log(db,'Homepage sections updated');});
- add('#navForm',fd=>{db.navConfig=fd.getAll('nav');
+ add('#navForm',fd=>{db.navConfig=fd.getAll('nav');db.settings.logoImage=imgVal(fd,'logoImage');
   RonaqDB.log(db,'Navigation updated: '+db.navConfig.join(', '));});
  const acf=$('#acctForm');
  if(acf)acf.onsubmit=e=>{e.preventDefault();const fd=new FormData(acf);
@@ -727,7 +878,7 @@ function bind(route){
   let h=5381;const pw=fd.get('password');
   for(let i=0;i<pw.length;i++)h=((h<<5)+h+pw.charCodeAt(i))>>>0;
   accounts.push({name:fd.get('name'),email,phone:'',role:fd.get('role'),
-   pw:'demo-hash-'+h.toString(16),created:new Date().toISOString()});
+   pw:'demo-hash-'+h.toString(16),image:imgVal(fd,'image'),created:new Date().toISOString()});
   localStorage.setItem('ronaq_accounts_v1',JSON.stringify(accounts));
   db=RonaqDB.load();RonaqDB.log(db,'Account created by admin: '+email+' ('+fd.get('role')+')');
   RonaqDB.save(db);toast('Account created: '+email);render();};
@@ -765,22 +916,22 @@ function bind(route){
   db.navConfig.splice(+b.dataset.navdel,1);save('Menu item removed.');render();});
  document.querySelectorAll('.perm-form').forEach(f=>f.onsubmit=e=>{e.preventDefault();
   db=RonaqDB.load();db.permissions=db.permissions||{};
-  db.permissions[f.dataset.role]=String(new FormData(f).get('perms')||'')
+  const pfd=new FormData(f);
+  db.permissions[f.dataset.role]=String(pfd.get('perms')||'')
    .split('\n').map(x=>x.trim()).filter(Boolean);
+  db.roleImages=db.roleImages||{};db.roleImages[f.dataset.role]=imgVal(pfd,'image');
   RonaqDB.log(db,'Permissions updated: '+f.dataset.role);save('Permissions saved.');render();});
  document.querySelectorAll('[data-delrole]').forEach(b=>b.onclick=()=>{
   if(!confirm('Delete this role?'))return;db=RonaqDB.load();
   delete db.permissions[b.dataset.delrole];save('Role deleted.');render();});
  add('#roleAddForm',fd=>{const r=String(fd.get('role')||'').trim().toLowerCase().replace(/\s+/g,'_');
   if(!r)return;db.permissions=db.permissions||{};
-  db.permissions[r]=String(fd.get('perms')||'').split('\n').map(x=>x.trim()).filter(Boolean);});
- const muf=$('#mediaUploadForm');
- if(muf)muf.onsubmit=e=>{e.preventDefault();const fd=new FormData(muf);const file=fd.get('file');
-  if(!file||file.size>500000){toast('Image must be under 500 KB in demo mode.');return;}
-  const rd=new FileReader();rd.onload=()=>{db=RonaqDB.load();db.media=db.media||[];
-   db.media.unshift({id:Date.now(),title:fd.get('title'),url:rd.result,kind:'image',alt:fd.get('title')});
-   RonaqDB.log(db,'Media uploaded: '+fd.get('title'));save('Media added.');render();};
-  rd.readAsDataURL(file);};
+  db.permissions[r]=String(fd.get('perms')||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  db.roleImages=db.roleImages||{};db.roleImages[r]=imgVal(fd,'image');});
+ add('#mediaUploadForm',fd=>{db.media=db.media||[];
+  db.media.unshift({id:Date.now(),title:fd.get('title'),url:imgVal(fd,'url'),
+   image:imgVal(fd,'url'),kind:fd.get('kind')||'image',alt:fd.get('alt')||fd.get('title')});
+  RonaqDB.log(db,'Media added: '+fd.get('title'));});
  document.querySelectorAll('[data-editacct]').forEach(b=>b.onclick=()=>{
   let accounts=[];try{accounts=JSON.parse(localStorage.getItem('ronaq_accounts_v1'))||[]}catch(err){}
   const a=accounts.find(x=>x.email===b.dataset.editacct);if(!a)return;
@@ -793,18 +944,20 @@ function bind(route){
    <label>WhatsApp / phone</label><input name="phone" value="${esc(a.phone||'')}">
    <label>Role</label><select name="role">${roles.map(r=>`<option value="${r}" ${a.role===r?'selected':''}>${r.replace(/_/g,' ')}</option>`).join('')}</select>
    <label>New password (leave blank to keep)</label><input name="password" type="password" minlength="8">
+   ${imgField('image','Profile picture',a.image)}
    <div class="row" style="margin-top:1rem"><button class="btn small gold">Save account</button>
    <button type="button" class="btn small ghost" id="acctCancel">Cancel</button></div></form>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov);bindImgFields(ov);
   ov.querySelector('#acctCancel').onclick=()=>ov.remove();
   ov.querySelector('#acctEditForm').onsubmit=ev=>{ev.preventDefault();const fd=new FormData(ev.target);
-   a.name=fd.get('name');a.phone=fd.get('phone');a.role=fd.get('role');
+   a.name=fd.get('name');a.phone=fd.get('phone');a.role=fd.get('role');a.image=imgVal(fd,'image');
    const pw=fd.get('password');
    if(pw){let h=5381;for(let i=0;i<pw.length;i++)h=((h<<5)+h+pw.charCodeAt(i))>>>0;
     a.pw='demo-hash-'+h.toString(16);}
    localStorage.setItem('ronaq_accounts_v1',JSON.stringify(accounts));
    db=RonaqDB.load();RonaqDB.log(db,'Account edited by admin: '+a.email);RonaqDB.save(db);
    toast('Account saved.');ov.remove();render();};});
+ bindImgFields(document);
  const cl=$('#clearLogBtn');
  if(cl)cl.onclick=()=>{if(!confirm('Clear the activity log?'))return;
   db=RonaqDB.load();db.activity=[];save('Activity log cleared.');render();};

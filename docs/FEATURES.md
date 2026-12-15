@@ -57,3 +57,29 @@ localStorage layer with identical entity shapes.
 Demo data is labelled DEMO everywhere. No invented history/founder/reviews/
 jobs/sales. Payments manual (COD/JazzCash/Easypaisa) until official merchant
 credentials exist; nothing simulated as paid. No secrets in frontend.
+
+## Pictures, company colours and complete settings (2026-12-15)
+
+- Every admin add/edit form has a picture field: upload from gallery
+  (compressed in the browser to max 900px JPEG before demo localStorage)
+  or paste an image URL, with preview and remove. Divisions have separate
+  logo + banner pictures; settings hold company logo, favicon/app icon,
+  homepage hero and founder pictures. Uploaded pictures show on the public
+  site (division cards/pages, services, products, portfolio, news, jobs,
+  courses, pricing, reviews, hero, leadership).
+- Company colour control (Admin → Settings & Security): colour pickers for
+  navy shades, red accent/hover, gold highlights, button + button text, and
+  light/dark background, surface, text, muted and border. Live preview in
+  admin; Apply saves `settings.colors` and both apps apply them as CSS
+  variables. Reset restores default navy/red/gold.
+- Complete settings: company name, tagline, phone, WhatsApp, email, address,
+  footer text, social links, SEO title/description, language, currency,
+  announcement bar (text + on/off), maintenance mode (+ notice text),
+  registration open/closed, Cash on Delivery on/off, delivery charge, free
+  delivery threshold, affiliate/partner commission %, reward points per
+  order and point value — plus custom setting rows (add/edit/delete, with
+  picture). Public site honours announcement, maintenance, registration,
+  currency, delivery/COD and commission settings.
+- Demo layer note: pictures/colours/settings persist in browser localStorage
+  on the same origin until Supabase Storage + database are connected;
+  storage-full saves now show a clear error instead of failing silently.

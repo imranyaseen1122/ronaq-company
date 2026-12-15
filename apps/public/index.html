@@ -6,20 +6,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="shared/ronaq-data.js"></script></head>
 <body>
-<div class="topbar">RONAQ COMPANY &nbsp;•&nbsp; <b>CREATE. INNOVATE. GROW.</b> &nbsp;•&nbsp; A multi-brand digital corporate group</div>
+<div class="topbar" id="announceBar">RONAQ COMPANY &nbsp;•&nbsp; <b>CREATE. INNOVATE. GROW.</b> &nbsp;•&nbsp; A multi-brand digital corporate group</div>
 <header><div class="nav">
-<a class="logo" href="#/home"><span class="logo-mark">R</span><span>RONAQ<small>COMPANY</small></span></a>
+<a class="logo" href="#/home"><span class="logo-mark" id="logoMark">R</span><span id="logoName">RONAQ<small>COMPANY</small></span></a>
 <button class="iconbtn burger" id="burger" aria-label="Menu">☰</button>
 <nav class="navlinks" id="navlinks"></nav>
 <button class="iconbtn" id="themeBtn" title="Light / dark mode">🌙</button>
 <a class="btn small ghost" href="#/login">Login</a>
-<a class="btn small gold" href="#/signup">Create Account</a>
+<a class="btn small gold" id="signupBtn" href="#/signup">Create Account</a>
 </div></header>
 <main id="app"></main>
 <footer><div class="wrap">
-<div><h4>RONAQ COMPANY</h4><p id="footTag"></p>
-<p>A parent corporation of six independent divisions: web, AI, creative, marketing, commerce and education.</p>
-<p>WhatsApp: +92 337 2856143</p><p id="footSocial"></p></div>
+<div><h4 id="footCompany">RONAQ COMPANY</h4><p id="footTag"></p>
+<p id="footText">A parent corporation of six independent divisions: web, AI, creative, marketing, commerce and education.</p>
+<p id="footContact">WhatsApp: +92 337 2856143</p><p id="footSocial"></p></div>
 <div><h4>Divisions</h4><span id="footBrands"></span></div>
 <div><h4>Company</h4><a href="#/about">About the Group</a><a href="#/leadership">Vision &amp; Leadership</a><a href="#/portfolio">Portfolio</a><a href="#/news">Company News</a><a href="#/careers">Careers</a><a href="#/partners">Partners</a></div>
 <div><h4>Business</h4><a href="#/services">Services</a><a href="#/pricing">Pricing</a><a href="#/affiliate">Affiliate Program</a><a href="#/franchise">Franchise</a><a href="#/support">Support</a><a href="#/contact">Contact Headquarters</a><a href="#/team">Our Team</a><a href="#/opportunities">Business Opportunities</a></div>
@@ -28,12 +28,12 @@
 <span>© RONAQ COMPANY. Parent corporation — online shopping is operated only by the RONAQ MART division.</span>
 <span><a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a> · <a href="#/refund">Refund</a> · <a href="#/delivery">Delivery</a></span>
 </div></div></footer>
-<a class="wa-float" href="https://wa.me/923372856143" target="_blank" rel="noopener">💬 WhatsApp</a>
+<a class="wa-float" id="waFloat" href="https://wa.me/923372856143" target="_blank" rel="noopener">💬 WhatsApp</a>
 <div class="toast" id="toast"></div>
 <script>
 let db=RonaqDB.load();
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
-const WA='https://wa.me/923372856143';
+let WA='https://wa.me/923372856143';
 /* Corporate navigation — no shop/cart links. Shopping lives only inside RONAQ MART. */
 const NAV_LABELS={home:'Home',about:'Our Company',divisions:'Divisions',services:'Services',
  solutions:'Our Solutions',innovation:'Innovation',portfolio:'Our Projects',news:'News & Updates',
@@ -49,12 +49,48 @@ buildNav();
 $('#burger').onclick=()=>$('#navlinks').classList.toggle('open');
 const theme=localStorage.getItem('ronaq_theme')||'light';
 document.documentElement.dataset.theme=theme;
+RonaqDB.applyBranding(db);
 $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
- document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);};
+ document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);RonaqDB.applyBranding(db);};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3600);}
 const brand=id=>db.brands.find(b=>b.id===id)||{};
+const cur=()=>esc(db.settings.currency||'Rs');
+const cardImg=(src,alt)=>src?`<img class="card-img" src="${esc(src)}" alt="${esc(alt||'')}">`:'';
+const markImg=b=>b.logoImage?`<img src="${esc(b.logoImage)}" alt="">`:b.icon;
+function applySettings(){
+ RonaqDB.applyBranding(db);
+ const S=db.settings;
+ WA='https://wa.me/'+String(S.whatsapp||'923372856143').replace(/\D/g,'');
+ document.title=S.seoTitle||S.company||document.title;
+ const md=document.querySelector('meta[name="description"]');
+ if(md&&S.seoDescription)md.setAttribute('content',S.seoDescription);
+ if(S.faviconImage||S.logoImage){
+  let fav=document.querySelector('link[rel="icon"]');
+  if(!fav){fav=document.createElement('link');fav.rel='icon';document.head.appendChild(fav);}
+  fav.href=S.faviconImage||S.logoImage;}
+ const bar=$('#announceBar');
+ if(bar){
+  if(S.announcementOn&&S.announcement){bar.style.display='';bar.textContent=S.announcement;}
+  else if(S.announcementOn===false&&S.announcement){bar.style.display='none';}
+  else{bar.style.display='';bar.innerHTML=`${esc(S.company||'RONAQ COMPANY')} &nbsp;•&nbsp; <b>${esc(S.tagline||'')}</b> &nbsp;•&nbsp; A multi-brand digital corporate group`;}}
+ const lm=$('#logoMark');
+ if(lm)lm.innerHTML=S.logoImage?`<img src="${esc(S.logoImage)}" alt="">`:'R';
+ const ln=$('#logoName');
+ if(ln){const parts=String(S.company||'RONAQ COMPANY').split(' ');
+  ln.innerHTML=esc(parts[0]||'RONAQ')+'<small>'+esc(parts.slice(1).join(' ')||'COMPANY')+'</small>';}
+ const sb=$('#signupBtn');
+ if(sb)sb.style.display=S.registrationOpen===false?'none':'';
+ const wf=$('#waFloat');if(wf)wf.href=WA;
+ const fc=$('#footCompany');if(fc)fc.textContent=S.company||'RONAQ COMPANY';
+ const ft=$('#footText');if(ft&&S.footerText)ft.textContent=S.footerText;
+ const fct=$('#footContact');
+ if(fct)fct.innerHTML=[S.phone?'Phone: '+esc(S.phone):'',
+  'WhatsApp: +'+esc(String(S.whatsapp||'').replace(/\D/g,'')),
+  S.email?esc(S.email):'',S.address?esc(S.address):''].filter(Boolean).join('<br>');
+}
 const divCard=b=>`<div class="card div-card fade" style="--dc:${esc(b.color)}">
- <div class="div-mark">${b.icon}</div>
+ ${b.banner?`<img class="div-banner" src="${esc(b.banner)}" alt="${esc(b.name)}">`:''}
+ <div class="div-mark">${markImg(b)}</div>
  <div class="div-cat">${esc(b.category)}</div>
  <h3 class="div-name">${esc(b.name)}</h3>
  <p><b>${esc(b.tagline||'')}</b></p><p>${esc(b.desc)}</p>
@@ -65,9 +101,9 @@ const pageHero=(crumb,title,sub)=>`<section class="page-hero"><div class="in fad
  <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / ${crumb}</div>
  <h1>${title}</h1><p>${sub}</p></div></section>`;
 const svcCard=s=>{const b=brand(s.brand);return `<div class="card fade">
- <span class="tag" style="color:${esc(b.color)}">${esc(b.name||'')}</span>
+ <span class="tag" style="color:${esc(b.color)}">${esc(b.name||'')}</span>${cardImg(s.image,s.name)}
  <h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p>
- ${s.price?`<p class="price">Rs ${esc(s.price)} <small>/ ${esc(s.unit||'')}</small></p>`
+ ${s.price?`<p class="price">${cur()} ${esc(s.price)} <small>/ ${esc(s.unit||'')}</small></p>`
   :`<p class="sub">Price confirmed on inquiry.</p>`}
  <a class="btn small" href="#/contact">Start an inquiry</a>
  <a class="btn small ghost" href="${WA}" target="_blank" rel="noopener">WhatsApp</a></div>`;};
@@ -95,7 +131,7 @@ function setSession(email){localStorage.setItem(SESS_KEY,JSON.stringify({email})
 function currentAccount(){const ss=session();if(!ss)return null;
  return loadAccounts().find(a=>a.email===ss.email)||null;}
 function render(){
- db=RonaqDB.load();buildNav();
+ db=RonaqDB.load();applySettings();buildNav();
  const parts=(location.hash.replace('#/','')||'home').split('?')[0].split('/');
  let route=parts[0],param=parts[1];
  /* legacy shop routes now live under the MART division only */
@@ -113,6 +149,14 @@ function render(){
  $('#footBrands').innerHTML=db.brands.filter(b=>b.active)
   .map(b=>`<a href="#/division/${b.id}">${esc(b.name)}</a>`).join('');
  const brands=db.brands.filter(b=>b.active);
+ if(db.settings.maintenance&&!['login','account'].includes(route)){
+  $('#app').innerHTML=`<section class="narrow"><div class="empty fade">
+   ${db.settings.logoImage?`<img class="avatar" src="${esc(db.settings.logoImage)}" alt="">`:''}
+   <h2>${esc(db.settings.company||'RONAQ COMPANY')}</h2>
+   <p>${esc(db.settings.maintenanceText||'We are updating the website.')}</p>
+   <p><a class="btn" href="${WA}" target="_blank" rel="noopener">WhatsApp us</a></p>
+   <p class="sub"><span class="demo-flag">Demo mode</span> Maintenance mode is controlled from the Admin Dashboard settings.</p>
+   </div></section>`;return;}
  const C=db.company||{};
  let h='';
  if(route==='home'){
@@ -123,6 +167,7 @@ function render(){
    <div class="row"><a class="btn gold" href="#/divisions">Explore our divisions</a>
    <a class="btn ghost" href="#/about">About the group</a>
    <a class="btn" href="#/contact">Start an inquiry</a></div>
+   ${db.settings.heroImage?`<img class="hero-img" src="${esc(db.settings.heroImage)}" alt="${esc(db.settings.company||'RONAQ COMPANY')}">`:''}
    <div class="hero-stats">
     <div><b>6</b><span>Independent divisions</span></div>
     <div><b>${db.services.length}+</b><span>Professional services</span></div>
@@ -146,25 +191,25 @@ function render(){
    <div class="grid">${brands.map(divCard).join('')}</div></div></section>`}
    ${(db.homepage||{}).showSolutions===false?'':`<section class="wrap"><div class="kicker">Business Solutions</div>
    <h2 class="sec">Solutions for every stage of growth</h2><div class="gold-rule"></div>
-   <div class="grid">${(db.solutions||[]).map(s=>`<div class="card fade"><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
+   <div class="grid">${(db.solutions||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
     <a class="btn small ghost" href="#/solutions">Learn more →</a></div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showInnovation===false?'':`<section class="band-navy"><div class="wrap">
    <div class="kicker">Technology &amp; Innovation</div>
    <h2 class="sec">Innovation across the group</h2>
    <p class="sub">Shared technology and AI capability power every division.</p>
-   <div class="grid" style="margin-top:1.4rem">${(db.innovation||[]).map(s=>`<div class="card fade"><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
+   <div class="grid" style="margin-top:1.4rem">${(db.innovation||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
    </div></section>`}
    ${(db.homepage||{}).showPortfolio===false?'':`<section class="wrap"><div class="sec-head"><div><div class="kicker">Corporate Portfolio</div>
    <h2 class="sec">Work delivered by our divisions</h2></div>
    <a class="btn small ghost" href="#/portfolio">Full portfolio →</a></div>
    <div class="grid">${db.portfolio.slice(0,3).map(p=>`<div class="card fade">
-    <span class="tag">${esc(brand(p.brand).name||'')}</span>${p.image?`<img src="${esc(p.image)}" alt="${esc(p.title)}" style="width:100%;height:160px;object-fit:cover;border-radius:12px;margin:.6rem 0">`:''}<h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
+    <span class="tag">${esc(brand(p.brand).name||'')}</span>${cardImg(p.image,p.title)}<h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
     ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}</div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showReviews===false||!(db.reviews||[]).some(r=>r.approved)?'':`<section class="wrap">
    <div class="sec-head"><div><div class="kicker">Customer Reviews</div>
    <h2 class="sec">What our customers say</h2></div></div>
    <div class="grid">${db.reviews.filter(r=>r.approved).map(r=>`<div class="card fade">
-    <p>${'⭐'.repeat(Math.min(5,+r.rating||0))}</p><p>${esc(r.text||'')}</p>
+    ${r.image?`<img class="avatar" src="${esc(r.image)}" alt="">`:''}<p>${'⭐'.repeat(Math.min(5,+r.rating||0))}</p><p>${esc(r.text||'')}</p>
     <p class="sub"><b>${esc(r.name||'')}</b>${r.division?' · '+esc(brand(r.division).name||''):''}</p></div>`).join('')}</div></section>`}
    ${(db.homepage||{}).showStats===false?'':`<section class="band"><div class="wrap">
    <div class="stats">
@@ -207,9 +252,9 @@ function render(){
    <section class="wrap"><div class="grid2">
     <div class="card fade"><span class="tag gold">Vision</span><p>${esc(C.vision||'')}</p></div>
     <div class="card fade"><span class="tag red">Mission</span><p>${esc(C.mission||'')}</p></div>
-    <div class="card fade"><span class="tag">Leadership</span><p>${esc(C.leadership||'')}</p>
+    <div class="card fade"><span class="tag">Leadership</span>${cardImg(db.settings.founderImage,'Leadership')}<p>${esc(C.leadership||'')}</p>
      <p class="note">Editable placeholder — leadership names and profiles are added by the owner. None are invented.</p></div>
-    <div class="card fade"><span class="tag">Founder &amp; CEO</span><p>${esc(db.pages.founder)}</p></div>
+    <div class="card fade"><span class="tag">Founder &amp; CEO</span>${cardImg(db.settings.founderImage,'Founder')}<p>${esc(db.pages.founder)}</p></div>
    </div></section>`;
  }
  else if(route==='divisions'){
@@ -223,7 +268,8 @@ function render(){
    const svcs=db.services.filter(s=>s.brand===b.id&&s.active!==false);
    h=`<section class="div-hero" style="--dc:${esc(b.color)}"><div class="in fade">
     <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / <a href="#/divisions">Divisions</a> / ${esc(b.name)}</div>
-    <div class="div-mark">${b.icon}</div>
+    ${b.banner?`<img class="hero-img" src="${esc(b.banner)}" alt="${esc(b.name)}">`:''}
+    <div class="div-mark">${markImg(b)}</div>
     <div class="kicker">${esc(b.category)} — A RONAQ COMPANY Division</div>
     <h1>${esc(b.name)}</h1><p><b>${esc(b.tagline||'')}</b></p><p>${esc(b.desc)}</p>
     <div class="row"><a class="btn gold" href="#/contact">Start an inquiry</a>
@@ -263,7 +309,7 @@ function render(){
  }
  else if(route==='innovation'){
   h=`${pageHero('Innovation','Innovation &amp; Technology','Shared technology, AI capability and digital infrastructure across the group.')}
-   <section class="wrap"><div class="grid">${(db.innovation||[]).map(x=>`<div class="card fade">
+   <section class="wrap"><div class="grid">${(db.innovation||[]).map(x=>`<div class="card fade">${cardImg(x.image,x.title)}
     <h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p></div>`).join('')}</div>
    <div class="note" style="margin-top:1.6rem">Technology is governed centrally by the parent company; each division applies it to its own market.</div></section>`;
  }
@@ -272,7 +318,7 @@ function render(){
    <section class="wrap"><div class="empty"><h3>Team profiles coming soon</h3>
    <p>Team members are added by the Super Admin with real names and roles. No people are invented.</p></div>
    <h2 class="sec" style="margin-top:2.4rem">Departments</h2><div class="gold-rule"></div>
-   <div class="grid">${(db.departments||[]).map(d=>`<div class="card fade"><h3>${esc(d.name)}</h3>
+   <div class="grid">${(db.departments||[]).map(d=>`<div class="card fade">${cardImg(d.image,d.name)}<h3>${esc(d.name)}</h3>
     <p>${d.division==='company'?'Group headquarters':esc(brand(d.division).name||d.division)}</p></div>`).join('')}</div></section>`;
  }
  else if(route==='opportunities'){
@@ -294,18 +340,18 @@ function render(){
  }
  else if(route==='solutions'){
   h=`${pageHero('Solutions','Business Solutions','How the six divisions work together for different kinds of customers.')}
-   <section class="wrap"><div class="grid2">${(db.solutions||[]).map(s=>`<div class="card fade">
+   <section class="wrap"><div class="grid2">${(db.solutions||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}
     <h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p>
     <a class="btn small" href="#/contact">Discuss your needs</a></div>`).join('')}</div>
    <h2 class="sec" style="margin-top:2.6rem">Technology &amp; innovation</h2><div class="gold-rule"></div>
-   <div class="grid">${(db.innovation||[]).map(s=>`<div class="card fade"><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
+   <div class="grid">${(db.innovation||[]).map(s=>`<div class="card fade">${cardImg(s.image,s.title)}<h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></div>`).join('')}</div>
    </section>`;
  }
  else if(route==='portfolio'){
   h=`${pageHero('Portfolio','Corporate Portfolio','Completed work delivered by RONAQ COMPANY divisions. Demo entries are labelled.')}
    <section class="wrap"><div class="grid">${db.portfolio.map(p=>`<div class="card fade">
     <span class="tag">${esc(brand(p.brand).name||'')}</span>
-    ${/demo/i.test(p.title+p.desc)?'<span class="demo-flag">Demo</span>':''}
+    ${/demo/i.test(p.title+p.desc)?'<span class="demo-flag">Demo</span>':''}${cardImg(p.image,p.title)}
     <h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p>
     ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">View live</a>`:''}
     </div>`).join('')}</div></section>`;
@@ -313,14 +359,14 @@ function render(){
  else if(route==='news'){
   h=`${pageHero('News','Company News','Announcements and updates from RONAQ COMPANY and its divisions.')}
    <section class="wrap">${db.news.length?`<div class="grid">${db.news.map(n=>`<div class="card fade">
-    <span class="tag gold">${esc(n.date||'')}</span><h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p></div>`).join('')}</div>`
+    <span class="tag gold">${esc(n.date||'')}</span>${cardImg(n.image,n.title)}<h3>${esc(n.title)}</h3><p>${esc(n.body||'')}</p></div>`).join('')}</div>`
    :`<div class="empty"><h3>No announcements yet</h3><p>Company news will be published here by the Super Admin. No news is invented.</p></div>`}
    </section>`;
  }
  else if(route==='careers'){
   h=`${pageHero('Careers','Careers at RONAQ COMPANY','Join one of our six divisions. Only genuine vacancies published by the Super Admin appear here.')}
    <section class="wrap">${db.jobs.length?`<div class="grid">${db.jobs.map(j=>`<div class="card fade">
-    <span class="tag">${esc(brand(j.brand).name||'RONAQ COMPANY')}</span><h3>${esc(j.title)}</h3><p>${esc(j.desc||'')}</p></div>`).join('')}</div>`
+    <span class="tag">${esc(brand(j.brand).name||'RONAQ COMPANY')}</span>${cardImg(j.image,j.title)}<h3>${esc(j.title)}</h3><p>${esc(j.desc||'')}</p></div>`).join('')}</div>`
    :`<div class="empty"><h3>No open positions right now</h3><p>There are no published vacancies at the moment. You may still send a general application below.</p></div>`}
    </section>`
    +formPage('Apply','General application — tell us which division and role you are interested in.',
@@ -333,7 +379,7 @@ function render(){
     <label>Your business / company</label><input name="business">`,'partner');
  }
  else if(route==='affiliate'){
-  h=formPage('Affiliate Program','Refer clients to any RONAQ division and earn commission on approved, paid work. Terms are confirmed before you start.',
+  h=formPage('Affiliate Program',`Refer clients to any RONAQ division and earn ${esc(db.settings.commissionPercent??10)}% commission on approved, paid work. Terms are confirmed before you start.`,
    `<label>How will you refer clients?</label><input name="channel" placeholder="Social media, website, personal network…">`,'affiliate');
  }
  else if(route==='franchise'){
@@ -344,8 +390,8 @@ function render(){
  else if(route==='pricing'){
   h=`${pageHero('Pricing','Pricing &amp; Packages','Package structure for group services. Final prices are confirmed on inquiry — nothing is charged on this website.')}
    <section class="wrap"><div class="grid">${db.pricing.map(p=>`<div class="card fade ${p.featured?'featured':''}">
-    ${p.featured?'<span class="tag gold">Most popular</span>':''}<h3>${esc(p.name)}</h3>
-    ${p.price?`<p class="price">Rs ${esc(p.price)} <small>/ ${esc(p.period)}</small></p>`
+    ${p.featured?'<span class="tag gold">Most popular</span>':''}${cardImg(p.image,p.name)}<h3>${esc(p.name)}</h3>
+    ${p.price?`<p class="price">${cur()} ${esc(p.price)} <small>/ ${esc(p.period)}</small></p>`
      :`<p class="price">On inquiry</p><p class="sub">per ${esc(p.period)}</p>`}
     <p>${(p.features||[]).map(f=>`✓ ${esc(f)}`).join('<br>')}</p>
     <a class="btn small" href="#/contact">Start an inquiry</a></div>`).join('')}</div></section>`;
@@ -354,12 +400,12 @@ function render(){
   const b=brand('academy');
   h=`<section class="div-hero" style="--dc:${esc(b.color)}"><div class="in fade">
    <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / <a href="#/divisions">Divisions</a> / RONAQ ACADEMY</div>
-   <div class="div-mark">${b.icon}</div><h1>RONAQ ACADEMY</h1>
+   <div class="div-mark">${markImg(b)}</div><h1>RONAQ ACADEMY</h1>
    <p>${esc(b.desc)}</p></div></section>
    <section class="wrap"><h2 class="sec">Courses</h2><div class="gold-rule"></div>
-   <div class="grid">${db.courses.map(c=>`<div class="card fade"><span class="tag">RONAQ ACADEMY</span>
+   <div class="grid">${db.courses.map(c=>`<div class="card fade"><span class="tag">RONAQ ACADEMY</span>${cardImg(c.image,c.name)}
     <h3>${esc(c.name)}</h3><p>${esc(c.lessons)} lessons · student account · progress tracking</p>
-    ${c.price?`<p class="price">Rs ${esc(c.price)}</p>`:'<p class="sub">Fee confirmed on inquiry.</p>'}
+    ${c.price?`<p class="price">${cur()} ${esc(c.price)}</p>`:'<p class="sub">Fee confirmed on inquiry.</p>'}
     <a class="btn small" href="#/contact">Enroll inquiry</a></div>`).join('')}</div></section>`;
  }
  else if(route==='support'){
@@ -390,9 +436,9 @@ function render(){
   if(sub==='shop'){
    body=`<div class="grid">${db.products.filter(p=>p.brand==='mart').map(p=>`<div class="card fade">
     <span class="tag">${esc(p.category||'RONAQ MART')}</span>
-    ${/demo/i.test(p.name)?'<span class="demo-flag">Demo</span>':''}
+    ${/demo/i.test(p.name)?'<span class="demo-flag">Demo</span>':''}${cardImg(p.image,p.name)}
     <h3>${esc(p.name)}</h3><p>${esc(p.desc||'')}</p>
-    ${p.price?`<p class="price">Rs ${esc(p.price)}</p><p class="sub">Stock: ${esc(p.stock)}</p>
+    ${p.price?`<p class="price">${cur()} ${esc(p.price)}</p><p class="sub">Stock: ${esc(p.stock)}</p>
      <button class="btn small" data-add="${p.id}">Add to cart</button>`
      :`<p class="sub">Live catalogue with prices and stock.</p>`}
     ${p.url?`<a class="btn small navy" href="${esc(p.url)}" target="_blank" rel="noopener">Open store</a>`:''}
@@ -401,15 +447,18 @@ function render(){
   }else if(sub==='cart'||sub==='checkout'){
    const items=(db.cart||[]).map(id=>db.products.find(p=>p.id===id)).filter(Boolean);
    const total=items.reduce((s,p)=>s+(+p.price||0),0);
+   const delivery=total>=(+db.settings.freeDeliveryAbove||5000)?0:(+db.settings.deliveryCharge||0);
    body=items.length?`<div class="table-wrap"><table><tr><th>Product</th><th>Price</th><th></th></tr>
-    ${items.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>Rs ${esc(p.price)}</td>
+    ${items.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${cur()} ${esc(p.price)}</td>
      <td><button class="btn small ghost" data-remove="${i}">Remove</button></td></tr>`).join('')}
-    <tr><td><b>Total (demo)</b></td><td><b>Rs ${total}</b></td><td></td></tr></table></div>
+    <tr><td>Delivery ${delivery===0?'(free)':''}</td><td>${cur()} ${delivery}</td><td></td></tr>
+    <tr><td><b>Total (demo)</b></td><td><b>${cur()} ${total+delivery}</b></td><td></td></tr></table></div>
+    <p class="sub">Free delivery above ${cur()} ${esc(db.settings.freeDeliveryAbove??5000)} · Reward points on this order: ${esc(db.settings.rewardPointsPerOrder??0)} (demo)</p>
     <form class="form" id="checkoutForm" style="margin-top:1.4rem"><h3>MART Checkout <span class="demo-flag">Demo</span></h3>
     <label>Your name</label><input name="name" required>
     <label>WhatsApp number</label><input name="phone" required>
     <label>Delivery address</label><textarea name="address" required></textarea>
-    <label>Payment</label><select name="payment"><option>Cash on Delivery</option>
+    <label>Payment</label><select name="payment">${db.settings.codEnabled===false?'':'<option>Cash on Delivery</option>'}
      <option>JazzCash (manual confirmation)</option><option>Easypaisa (manual confirmation)</option></select>
     <p><button class="btn">Place demo order</button></p>
     <p class="sub">Demo checkout — no real payment is taken. Real shopping: <a href="https://ronaq-deals.vercel.app" target="_blank" rel="noopener"><b>ronaq-deals.vercel.app</b></a></p></form>`
@@ -421,9 +470,15 @@ function render(){
   }
   h=`<section class="div-hero" style="--dc:${esc(b.color)}"><div class="in fade">
    <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / <a href="#/divisions">Divisions</a> / RONAQ MART</div>
-   <div class="div-mark">${b.icon}</div><h1>RONAQ MART</h1>
+   <div class="div-mark">${markImg(b)}</div><h1>RONAQ MART</h1>
    <p>${esc(b.desc)}</p></div></section>
    <section class="wrap">${martNav}${body}</section>`;
+ }
+ else if(route==='signup'&&db.settings.registrationOpen===false){
+  h=`${pageHero('Create Account','Registration is closed','New account registration is currently closed by the Super Admin. Please contact us on WhatsApp.')}
+   <section class="narrow"><div class="empty"><h3>Registration closed</h3>
+   <p><a class="btn" href="${WA}" target="_blank" rel="noopener">WhatsApp us</a>
+   <a class="btn ghost" href="#/login">Login</a></p></div></section>`;
  }
  else if(route==='signup'){
   h=`${pageHero('Create Account','Create your RONAQ COMPANY account','One account for the whole group — client projects, academy courses, partner and affiliate programmes.')}
