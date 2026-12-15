@@ -3,7 +3,8 @@
 <title>RONAQ COMPANY — Super Admin Dashboard</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="shared/ronaq.css">
-<script src="shared/ronaq-data.js"></script></head>
+<script src="shared/ronaq-data.js"></script>
+<script src="shared/ronaq-auth.js"></script></head>
 <body>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
@@ -41,6 +42,8 @@ function loginView(){
  <a class="logo" href="#"><span class="logo-mark">${db.settings.logoImage?`<img src="${esc(db.settings.logoImage)}" alt="">`:'R'}</span><span>RONAQ<small>COMPANY</small></span></a>
  <h2 style="margin-top:1.2rem">Private Super Admin Dashboard</h2>
  <p class="sub">Control the parent corporation and all six divisions from one place.</p>
+ ${RonaqAuth.buttonHtml('Continue with Google (owner)')}
+ <p class="sub" style="text-align:center">— or owner email login —</p>
  <form id="loginForm">
  <label style="display:block;font-weight:700;margin:.9rem 0 .3rem">Email</label>
  <input name="email" type="email" required placeholder="admin email">
@@ -56,6 +59,7 @@ function loginView(){
   localStorage.setItem('ronaq_admin',JSON.stringify({email,role:'super_admin'}));
   db=RonaqDB.load();RonaqDB.log(db,'Demo admin login (owner email)');RonaqDB.save(db);
   location.hash='#/dashboard';render();};
+ RonaqAuth.bindButtons(toast);
 }
 const table=(heads,rows)=>rows.length?`<div class="table-wrap"><table>
  <tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`
@@ -537,7 +541,15 @@ function section(route){
  }
  if(route==='accounts'){
   let accounts=[];try{accounts=JSON.parse(localStorage.getItem('ronaq_accounts_v1'))||[]}catch(e){}
-  return `<p class="sub">Public signup creates Client, Student, Partner and Affiliate accounts.
+  const googleSection=RonaqAuth.configured
+   ?`<div class="card"><h3>🔐 Google signed-in users</h3>
+     <p class="sub">Everyone who signs in with Google on the public website appears here automatically — name, email, photo, role, joined date and last login.</p>
+     <div class="row"><input id="gUserSearch" placeholder="Search name or email…" style="flex:1">
+     <button class="btn small navy" id="gUserRefresh">↻ Refresh</button></div>
+     <div id="gUsers" style="margin-top:1rem"><p class="sub">Loading users…</p></div></div>`
+   :`<div class="card"><h3>🔐 Google signed-in users</h3>
+     <p class="sub"><span class="demo-flag">Setup pending</span> Google sign-in is built on the public website and this list is ready. It switches on after the one-time secure-backend activation (free Supabase project + Google provider). From then on, everyone who signs in with Google appears here automatically with name, email, photo, role, joined date and last login — searchable, role-changeable and deletable.</p></div>`;
+  return googleSection+`<div style="height:1.2rem"></div><p class="sub">Public signup creates Client, Student, Partner and Affiliate accounts.
    <b>Staff accounts (CEO, Super Admin, Department Manager, Employee) are created here by the Super Admin.</b>
    <span class="demo-flag">Demo</span> Accounts live on this device until Supabase Auth is connected;
    passwords are hashed and never shown.</p>
@@ -878,10 +890,38 @@ function render(){
  const sb=$('#sideBurger');if(sb)sb.onclick=()=>$('#sideNav').classList.toggle('open');
  $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=t;localStorage.setItem('ronaq_theme',t);RonaqDB.applyBranding(db);};
- $('#logoutBtn').onclick=()=>{localStorage.removeItem('ronaq_admin');location.hash='';render();};
+ $('#logoutBtn').onclick=async()=>{await RonaqAuth.signOut();localStorage.removeItem('ronaq_admin');location.hash='';render();};
  bind(route);
 }
+const G_ROLES=['client','student','partner','affiliate','employee','department_manager','ceo','super_admin'];
+async function loadGoogleUsers(){
+ const box=$('#gUsers');if(!box)return;
+ const q=($('#gUserSearch')||{}).value||'';
+ const {error,users}=await RonaqAuth.listUsers(q.trim());
+ if(error){box.innerHTML='<div class="empty">'+esc(error==='pending'
+   ?'Google sign-in setup is pending activation.'
+   :'Could not load users: '+error+' (sign in with the owner Google account, promoted to Super Admin)')+'</div>';return;}
+ box.innerHTML=users.length?table(['User','Email','Provider','Role','Joined','Last login',''],
+  users.map(u=>`<tr><td>${u.avatar_url?`<img class="thumb" style="border-radius:50%;width:40px;height:40px" src="${esc(u.avatar_url)}" alt=""> `:''}<b>${esc(u.full_name||'—')}</b></td>
+   <td>${esc(u.email)}</td><td><span class="tag">${esc(u.provider||'google')}</span></td>
+   <td><select data-grole="${esc(u.id)}">${G_ROLES.map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${r.replace(/_/g,' ')}</option>`).join('')}</select></td>
+   <td>${esc((u.created_at||'').slice(0,10))}</td><td>${esc((u.last_login_at||'').slice(0,10))}</td>
+   <td><button class="btn small ghost" data-gdel="${esc(u.id)}">🗑️ Delete</button></td></tr>`))
+  :'<div class="empty">No Google users yet. They appear here automatically after signing in on the public website.</div>';
+ box.querySelectorAll('[data-grole]').forEach(sel=>sel.onchange=async()=>{
+  const r=await RonaqAuth.setUserRole(sel.dataset.grole,sel.value);
+  toast(r.error||'Role updated.');if(r.error)loadGoogleUsers();});
+ box.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Delete this user profile?'))return;
+  const r=await RonaqAuth.deleteUser(b.dataset.gdel);
+  toast(r.error||'User deleted.');loadGoogleUsers();});
+}
 function bind(route){
+ if(route==='accounts'&&RonaqAuth.configured){
+  loadGoogleUsers();
+  const rf=$('#gUserRefresh');if(rf)rf.onclick=loadGoogleUsers;
+  const si=$('#gUserSearch');let t;if(si)si.oninput=()=>{clearTimeout(t);t=setTimeout(loadGoogleUsers,400);};}
+
  document.querySelectorAll('.div-form').forEach(f=>f.onsubmit=e=>{
   e.preventDefault();const fd=new FormData(f);db=RonaqDB.load();
   const b=db.brands.find(x=>x.id===f.dataset.id);if(!b)return;
@@ -1105,6 +1145,18 @@ function bind(route){
  if(rs)rs.onclick=()=>{if(confirm('Reset all demo data on this device?')){
   RonaqDB.reset();db=RonaqDB.load();save('Demo data reset.');render();}};
 }
+RonaqAuth.onChange(async()=>{
+ if(RonaqAuth.user){
+  if(RonaqDB.isOwnerEmail(RonaqAuth.user.email)){
+   localStorage.setItem('ronaq_admin',JSON.stringify(
+    {email:RonaqAuth.user.email.toLowerCase(),role:'super_admin',google:true}));
+   if(!location.hash||location.hash==='#/')location.hash='#/dashboard';
+   render();
+  }else{
+   toast(RonaqDB.ADMIN_RESTRICTED_MSG);
+   await RonaqAuth.signOut();
+  }}});
+RonaqAuth.init();
 window.addEventListener('hashchange',render);
 render();
 </script>

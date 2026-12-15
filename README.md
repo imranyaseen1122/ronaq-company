@@ -49,14 +49,28 @@ franchise, careers, tickets, notifications, SEO, reports, settings, activity log
 ## Production backend (code included, needs owner setup)
 `backend/supabase/migrations/001_schema.sql` (normalized tables),
 `002_rls.sql` (Row Level Security: public catalogue read, clients own-rows only,
-super_admin full), `backend/supabase/seed.sql` (six brands).
+super_admin full), `003_ecosystem.sql`, `004_google_auth.sql` (Google Sign-In
+profiles: avatar/provider/last-login, auto-profile trigger, role guard),
+`backend/supabase/seed.sql` (six brands).
 Next.js/TypeScript migration path: move `apps/*` into Next.js app-router projects,
 replace `RonaqDB` localStorage calls with Supabase client queries (same table names),
 server actions for writes, Supabase Auth for login/password-reset/optional 2FA.
 The static apps are the complete working UI for that migration — no redesign needed.
 
 ### Owner setup steps (free tier)
-1. Create free Supabase project; run 001, 002, seed.sql in SQL Editor.
+1. Create free Supabase project; run 001, 002, 003, 004, seed.sql in SQL Editor.
+   Google Sign-In: Google Cloud Console (owner account) → OAuth consent screen
+   + Web OAuth client with redirect URI
+   `https://<project-ref>.supabase.co/auth/v1/callback`; paste client ID/secret
+   into Supabase → Authentication → Providers → Google (secret stays there,
+   never in code). Supabase → Authentication → URL Configuration: Site URL
+   `https://ronaq-company.vercel.app`, redirect URLs
+   `https://ronaq-company.vercel.app/**` and
+   `https://ronaq-company-admin.vercel.app/**`. Then fill `supabaseUrl` +
+   `supabaseAnonKey` in `shared/ronaq-auth.js` (all copies) and push — the
+   "Continue with Google" buttons (public login/signup + admin login) and the
+   admin Accounts → Google signed-in users list (search, role change, delete)
+   switch on. Until then the UI honestly shows "Setup pending".
 2. Sign up with the ONE owner email + his own password (he sets it — never
    invented), then run the promote-to-super_admin line at the bottom of
    seed.sql with that email. **Production must enforce owner-email +
