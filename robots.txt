@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ronaq-company.vercel.app/sitemap.xml
