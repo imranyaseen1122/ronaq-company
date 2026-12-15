@@ -121,6 +121,27 @@ const homeAdsHtml=()=>{
   <div class="ads-track" id="adsTrack">${ads.map(slide).join('')}</div>
   ${ads.length>1?`<div class="ads-dots">${ads.map((a,i)=>`<button type="button" data-addot="${i}" class="${i===0?'on':''}" aria-label="Ad ${i+1}"></button>`).join('')}</div>`:''}
   </div></section>`;};
+/* Grand Opening banner: admin-controlled (settings.openingOn/openingText/
+   openingAt/openingOpenText in the demo data layer). Live countdown to the
+   opening moment; at/after it the banner switches to the open text. */
+const openingHtml=()=>{
+ const S=db.settings||{};
+ if(S.openingOn===false)return '';
+ const target=S.openingAt||'2026-12-30T03:00:00+05:00';
+ const when=new Date(target);
+ const whenText=isNaN(when)?'':new Intl.DateTimeFormat('en-GB',
+  {timeZone:'Asia/Karachi',weekday:'long',day:'numeric',month:'long',year:'numeric',
+   hour:'numeric',minute:'2-digit',hour12:true}).format(when)+' PKT';
+ return `<section class="opening-banner"><div class="wrap opening-in fade" id="openingBanner"
+  data-opening-at="${esc(target)}" data-open-text="${esc(S.openingOpenText||'We are OPEN')}">
+  <div class="kicker">🎉 Grand Opening</div>
+  <h2 id="openingTitle">${esc(S.openingText||'Grand Opening — 30 December, 3:00 AM')}</h2>
+  ${whenText?`<p class="opening-when">${esc(whenText)}</p>`:''}
+  <div class="opening-count" id="openingCount" role="timer" aria-label="Countdown to opening">
+   ${['Days','Hours','Minutes','Seconds'].map(u=>`<div class="opening-unit"><b data-open-unit="${u.toLowerCase()}">--</b><span>${u}</span></div>`).join('')}
+  </div>
+  <p class="opening-note">All six divisions open together. <span class="demo-flag">Demo mode</span></p>
+ </div></section>`;};
 const pageHero=(crumb,title,sub)=>`<section class="page-hero"><div class="in fade">
  <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / ${crumb}</div>
  <h1>${title}</h1><p>${sub}</p></div></section>`;
@@ -184,7 +205,7 @@ function render(){
  const C=db.company||{};
  let h='';
  if(route==='home'){
-  h=`<section class="hero"><div class="hero-in fade">
+  h=`${openingHtml()}<section class="hero"><div class="hero-in fade">
    <div class="kicker">RONAQ COMPANY — Parent Corporation</div>
    <h1>${esc(db.settings.heroTitle||'One group. Six companies. Built for the digital future.')}</h1>
    <p>${esc(db.settings.heroText)}</p>
@@ -657,6 +678,25 @@ function render(){
  bind();
 }
 function bind(){
+ const ob=$('#openingBanner');
+ if(ob){
+  const target=new Date(ob.dataset.openingAt).getTime();
+  const tick=()=>{
+   if(!document.body.contains(ob))return false;
+   const diff=target-Date.now();
+   if(isNaN(target)||diff<=0){
+    const t=$('#openingTitle');if(t)t.textContent=ob.dataset.openText||'We are OPEN';
+    const c=$('#openingCount');if(c)c.style.display='none';
+    ob.classList.add('is-open');return false;}
+   const s=Math.floor(diff/1000);
+   const vals={days:Math.floor(s/86400),hours:Math.floor(s%86400/3600),
+    minutes:Math.floor(s%3600/60),seconds:s%60};
+   Object.keys(vals).forEach(k=>{
+    const el=ob.querySelector('[data-open-unit="'+k+'"]');
+    if(el)el.textContent=String(vals[k]).padStart(2,'0');});
+   return true;};
+  if(tick()){const timer=setInterval(()=>{if(!tick())clearInterval(timer);},1000);}
+ }
  const adsTrack=$('#adsTrack');
  if(adsTrack){
   const dots=[...document.querySelectorAll('[data-addot]')];

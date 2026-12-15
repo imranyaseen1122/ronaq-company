@@ -822,6 +822,11 @@ function section(route){
    <label>Currency symbol / word</label><input name="currency" value="${esc(S.currency||'Rs')}">
    <label>Announcement bar text</label><input name="announcement" value="${esc(S.announcement||'')}" placeholder="Shown at the top of the public website">
    ${chk('announcementOn','Show announcement bar',S.announcementOn)}
+   ${chk('openingOn','Show Grand Opening countdown on homepage',S.openingOn!==false)}
+   <label>Opening announcement text</label><input name="openingText" value="${esc(S.openingText||'Grand Opening — 30 December, 3:00 AM')}">
+   <label>Opening date &amp; time (Pakistan time, PKT)</label><input name="openingAtLocal" type="datetime-local" value="${esc(String(S.openingAt||'2026-12-30T03:00:00+05:00').slice(0,16))}">
+   <label>Text after opening time</label><input name="openingOpenText" value="${esc(S.openingOpenText||'We are OPEN')}">
+   <p class="sub">The homepage countdown switches to the after-opening text automatically at the opening time. Saved in the demo settings on this device; it reflects on the public website on the same origin.</p>
    ${chk('maintenance','Maintenance mode (public site shows a notice)',S.maintenance)}
    <label>Maintenance notice text</label><textarea name="maintenanceText">${esc(S.maintenanceText||'')}</textarea>
    ${chk('registrationOpen','Registration open (new accounts allowed)',S.registrationOpen!==false)}
@@ -928,12 +933,15 @@ function bind(route){
   RonaqDB.log(db,'Company content updated');});
  add('#settingsForm',fd=>{
   ['company','tagline','phone','whatsapp','email','address','footerText',
-   'seoTitle','seoDescription','language','currency','announcement','maintenanceText']
+   'seoTitle','seoDescription','language','currency','announcement','maintenanceText',
+   'openingText','openingOpenText']
    .forEach(k=>db.settings[k]=fd.get(k));
   ['deliveryCharge','freeDeliveryAbove','commissionPercent','rewardPointsPerOrder','rewardPointValue']
    .forEach(k=>{const n=fd.get(k);db.settings[k]=n===''?'':+n;});
-  ['announcementOn','maintenance','registrationOpen','codEnabled']
+  ['announcementOn','openingOn','maintenance','registrationOpen','codEnabled']
    .forEach(k=>db.settings[k]=!!fd.get(k));
+  const oa=String(fd.get('openingAtLocal')||'');
+  if(oa)db.settings.openingAt=(oa.length===16?oa+':00':oa)+'+05:00';
   db.settings.logoImage=imgVal(fd,'logoImage');db.settings.logoVideo=videoVal(fd,'logoVideo');
   db.settings.faviconImage=imgVal(fd,'faviconImage');db.settings.faviconVideo=videoVal(fd,'faviconVideo');
   db.settings.heroImage=imgVal(fd,'heroImage');

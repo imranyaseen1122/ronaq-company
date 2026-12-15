@@ -21,6 +21,8 @@ const seed={
   seoDescription:'RONAQ COMPANY is the parent corporation of six independent divisions: RONAQ WEB, RONAQ AI, RONAQ CREATIVE, RONAQ MARKETING, RONAQ MART and RONAQ ACADEMY.',
   phone:'+92 337 2856143',footerText:'A parent corporation of six independent divisions: web, AI, creative, marketing, commerce and education.',
   language:'en',currency:'Rs',announcement:'',announcementOn:false,
+  openingOn:true,openingText:'Grand Opening — 30 December, 3:00 AM',
+  openingAt:'2026-12-30T03:00:00+05:00',openingOpenText:'We are OPEN',
   maintenance:false,maintenanceText:'We are updating the website. Please contact us on WhatsApp.',
   registrationOpen:true,codEnabled:true,deliveryCharge:200,freeDeliveryAbove:5000,
   commissionPercent:10,rewardPointsPerOrder:10,rewardPointValue:1,

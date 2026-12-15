@@ -43,6 +43,11 @@ franchise, careers, tickets, notifications, SEO, reports, settings, activity log
   written in the code or shown on any page — only a hash is compared
   (`RonaqDB.isOwnerEmail` in `shared/ronaq-data.js`). This is device-local
   demo enforcement only.
+- Grand Opening: homepage countdown banner to **30 December 2026, 3:00 AM PKT**
+  (`settings.openingAt = 2026-12-30T03:00:00+05:00`), auto-switching to
+  "We are OPEN" at that moment. Admin Settings controls on/off, the
+  announcement text, the opening date/time (PKT) and the after-opening text
+  (demo layer: reflects on the public site on the same origin/device).
 - Demo records are labelled DEMO. No fake history, founder, reviews, jobs or sales.
 - Payments: manual only (COD / JazzCash / Easypaisa). Nothing simulated as paid.
 

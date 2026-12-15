@@ -197,6 +197,19 @@ input[type=color]{height:46px;padding:.25rem;cursor:pointer}
 .ads-dots button{width:10px;height:10px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}
 .ads-dots button.on{background:var(--red)}
 
+
+/* Grand Opening countdown (admin-controlled, homepage banner) */
+.opening-banner{background:linear-gradient(150deg,var(--navy) 0%,var(--navy2) 55%,var(--navy3) 100%);color:#fff;padding:2.2rem 1.2rem;text-align:center;border-bottom:3px solid var(--gold)}
+.opening-in{padding:0}
+.opening-banner h2{margin:.5rem 0 .3rem;font-size:clamp(1.6rem,4.5vw,2.6rem);font-weight:900;color:#fff}
+.opening-when{margin:0;color:var(--gold2);font-weight:700}
+.opening-count{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin:1.3rem auto .4rem}
+.opening-unit{background:rgba(255,255,255,.08);border:1px solid var(--gold);border-radius:14px;min-width:76px;padding:.7rem .5rem}
+.opening-unit b{display:block;font-size:1.9rem;font-weight:900;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+.opening-unit span{display:block;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:#c6d3f2;margin-top:.25rem}
+.opening-note{margin:.8rem 0 0;color:#c6d3f2;font-size:.9rem}
+.opening-banner.is-open h2{color:var(--gold2)}
+
 /* Ronaq Assistant + contact-admin (floating, above WhatsApp button) */
 #raBtn{position:fixed;right:18px;bottom:76px;z-index:71;background:linear-gradient(135deg,var(--navy2),var(--navy3));color:#fff;font-weight:800;padding:.8rem 1.15rem;border-radius:999px;border:1.5px solid var(--gold);box-shadow:var(--shadow-lg);cursor:pointer;font-size:.95rem}
 #raPanel{position:fixed;right:14px;bottom:132px;z-index:72;width:min(390px,calc(100vw - 28px));max-height:min(640px,calc(100vh - 150px));display:flex;flex-direction:column;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden}
