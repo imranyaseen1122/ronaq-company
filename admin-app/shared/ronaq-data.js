@@ -99,7 +99,7 @@ const seed={
   {id:2,q:'How do I start a project or order a service?',a:'Choose a division, then send an inquiry or contact us on WhatsApp +92 337 2856143. Prices are confirmed before any payment.'},
   {id:3,q:'How do I pay?',a:'Cash on Delivery for MART shopping orders; JazzCash / Easypaisa (manual confirmation) for services. No payment is taken on this website yet.'},
   {id:4,q:'Can I become a partner, affiliate or franchise?',a:'Yes — use the Partners, Affiliate or Franchise page form and our team will reply on WhatsApp.'}],
- jobs:[], news:[], reviews:[], inquiries:[],
+ jobs:[], news:[], reviews:[], inquiries:[], ads:[],
  departments:[
   {id:1,name:'Group Management',division:'company'},
   {id:2,name:'Web Development',division:'web'},
@@ -140,7 +140,7 @@ const seed={
  expenses:[{id:1,title:'Demo expense — hosting',division:'company',amount:0,date:'2026-12-01',status:'Demo only'}],
  crm:[{id:1,name:'Demo Customer',stage:'Client',division:'web',note:'Demo CRM record — real clients added by admin.'}],
  navConfig:['home','about','divisions','solutions','innovation','portfolio','news','careers','contact'],
- homepage:{showSolutions:true,showInnovation:true,showPortfolio:true,showStats:true,showPartners:true,showDivisions:true,showReviews:true},
+ homepage:{showAds:true,showSolutions:true,showInnovation:true,showPortfolio:true,showStats:true,showPartners:true,showDivisions:true,showReviews:true},
  languages:[{code:'en',name:'English',active:true}],
  permissions:{
   ceo:['View group reports','Approve divisions','View finance'],
@@ -156,6 +156,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.pa
  if(db.products)db.products=db.products.filter(p=>p.brand==='mart');
  if(!db.company)db.company=JSON.parse(JSON.stringify(seed.company));
  if(!db.inquiries)db.inquiries=[];
+ if(!db.ads)db.ads=[];
  if(!db.departments)db.departments=JSON.parse(JSON.stringify(seed.departments));
  if(!db.solutions)db.solutions=JSON.parse(JSON.stringify(seed.solutions));
  if(!db.innovation)db.innovation=JSON.parse(JSON.stringify(seed.innovation));

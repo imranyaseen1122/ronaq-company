@@ -180,3 +180,19 @@ input[type=color]{height:46px;padding:.25rem;cursor:pointer}
 .img-field .preview-video{width:100%;max-height:240px;border-radius:10px;background:#000}
 .img-field .video-frame{width:100%}
 .video-link{margin:.6rem 0}
+
+/* Home-screen ads (admin-controlled): banner/slider under the hero */
+.home-ads{padding:1.6rem 1.2rem .4rem}
+.home-ads .wrap{padding:0}
+.ads-track{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem;scrollbar-width:thin}
+.ad-slide{position:relative;flex:0 0 100%;scroll-snap-align:start;border-radius:18px;overflow:hidden;background:linear-gradient(150deg,var(--navy),var(--navy3));color:#fff;border:1px solid var(--line);text-decoration:none;display:block}
+@media(min-width:861px){.ad-slide{flex-basis:calc(50% - .5rem)}.ad-slide:only-child{flex-basis:100%}}
+.ad-media{width:100%;height:260px;object-fit:cover;display:block;background:#000}
+.ad-media.video-frame{height:260px;aspect-ratio:auto}
+.ad-body{padding:1.1rem 1.3rem 1.3rem}
+.ad-body h3{margin:.2rem 0 .4rem;font-size:1.35rem;color:#fff}
+.ad-body p{margin:0;color:#c6d3f2}
+.ad-cta{display:inline-block;margin-top:.8rem;font-weight:800;color:var(--gold2)}
+.ads-dots{display:flex;gap:.4rem;justify-content:center;margin:.2rem 0 .6rem}
+.ads-dots button{width:10px;height:10px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}
+.ads-dots button.on{background:var(--red)}

@@ -98,6 +98,28 @@ const divCard=b=>`<div class="card div-card fade" style="--dc:${esc(b.color)}">
  <p>${(b.services||[]).slice(0,4).map(s=>`<span class="tag">${esc(s)}</span>`).join(' ')}</p>
  <a class="btn small navy" href="#/division/${b.id}">Visit division →</a>
  ${b.url?` <a class="btn small ghost" href="${esc(b.url)}" target="_blank" rel="noopener">Live website</a>`:''}</div>`;
+/* Home-screen ads: admin-controlled banner/slider under the hero.
+   Only active ads inside their start/end dates show; none = hidden. */
+const homeAdsHtml=()=>{
+ if((db.homepage||{}).showAds===false)return '';
+ const today=new Date().toISOString().slice(0,10);
+ const ads=(db.ads||[]).filter(a=>a.active!==false
+  &&(!a.startDate||a.startDate<=today)&&(!a.endDate||a.endDate>=today))
+  .sort((x,y)=>(+x.order||0)-(+y.order||0));
+ if(!ads.length)return '';
+ const slide=a=>{
+  const media=RonaqDB.mediaHtml(a,'ad-media',a.title||'Advertisement');
+  const inner=`${media}<div class="ad-body"><span class="tag gold">📢 Advertisement</span>
+   ${a.title?`<h3>${esc(a.title)}</h3>`:''}${a.text?`<p>${esc(a.text)}</p>`:''}
+   ${a.link?'<span class="ad-cta">Tap to open →</span>':''}</div>`;
+  const safe=/^(https?:\/\/|#\/)/i.test(String(a.link||'').trim());
+  return a.link&&safe
+   ?`<a class="ad-slide fade" href="${esc(a.link)}" ${/^https?:/i.test(a.link)?'target="_blank" rel="noopener"':''}>${inner}</a>`
+   :`<div class="ad-slide fade">${inner}</div>`;};
+ return `<section class="home-ads"><div class="wrap">
+  <div class="ads-track" id="adsTrack">${ads.map(slide).join('')}</div>
+  ${ads.length>1?`<div class="ads-dots">${ads.map((a,i)=>`<button type="button" data-addot="${i}" class="${i===0?'on':''}" aria-label="Ad ${i+1}"></button>`).join('')}</div>`:''}
+  </div></section>`;};
 const pageHero=(crumb,title,sub)=>`<section class="page-hero"><div class="in fade">
  <div class="crumb"><a href="#/home">RONAQ COMPANY</a> / ${crumb}</div>
  <h1>${title}</h1><p>${sub}</p></div></section>`;
@@ -175,6 +197,7 @@ function render(){
     <div><b>1</b><span>Parent company</span></div>
     <div><b>24/7</b><span>WhatsApp support</span></div>
    </div></div></section>
+   ${homeAdsHtml()}
    <section class="wrap"><div class="kicker">The Group</div>
    <h2 class="sec">A corporate group, not a single shop</h2><div class="gold-rule"></div>
    <p class="sub" style="max-width:860px">${esc(C.intro||'')}</p>
@@ -609,6 +632,18 @@ function render(){
  bind();
 }
 function bind(){
+ const adsTrack=$('#adsTrack');
+ if(adsTrack){
+  const dots=[...document.querySelectorAll('[data-addot]')];
+  const slides=adsTrack.children.length;
+  const go=i=>{const el=adsTrack.children[i];if(el)adsTrack.scrollTo({left:el.offsetLeft-adsTrack.offsetLeft,behavior:'smooth'});
+   dots.forEach((d,j)=>d.classList.toggle('on',j===i));};
+  dots.forEach(d=>d.onclick=()=>go(+d.dataset.addot));
+  if(slides>1){let cur=0;const timer=setInterval(()=>{
+    if(!document.body.contains(adsTrack)){clearInterval(timer);return;}
+    cur=(cur+1)%slides;go(cur);},6000);
+   adsTrack.addEventListener('pointerdown',()=>clearInterval(timer),{once:true});}
+ }
  document.querySelectorAll('form[data-kind]').forEach(f=>f.onsubmit=e=>{
   e.preventDefault();
   const fd=new FormData(f),kind=f.dataset.kind;

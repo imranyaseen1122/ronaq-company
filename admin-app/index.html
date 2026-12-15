@@ -21,7 +21,7 @@ const brand=id=>db.brands.find(b=>b.id===id)||{};
 const NAV=[
  ['Headquarters',[['dashboard','📊 Dashboard & Analytics'],['reports','📈 Reports & Revenue'],
    ['roles','👑 Role Dashboards'],['divisions','🏢 Divisions'],
-   ['content','🧩 Pages & Content'],['homepage','🏠 Homepage Editor'],
+   ['content','🧩 Pages & Content'],['homepage','🏠 Homepage Editor'],['ads','📢 Home Ads'],
    ['navmgr','🧭 Navigation'],['portfolio','🖼️ Portfolio, Solutions & FAQ'],['reviews','⭐ Reviews'],['media','🖼️ Media & Images'],['news','📰 News & Careers'],
    ['policies','📜 Policies & Documents'],['settings','⚙️ Settings & Security']]],
  ['Operations',[['services','🛠️ Services'],['products','🛍️ MART Products'],
@@ -170,8 +170,9 @@ const FIELDS={
  franchises:['name','phone','email','division','status','image','video'],applications:['name','phone','division','role','status','image','video'],
  tickets:['name','phone','division','reference','message','status','reply','image','video'],
  payments:['ref','method','amount','status','date','image','video'],notifications:['text','read','image','video'],
- customSettings:['key','value','image','video']};
-const LABELS={desc:'Description',brand:'Division',division:'Division',q:'Question',a:'Answer',url:'URL / link',image:'Picture / image',video:'Video',variants:'Variants (comma separated)',features:'Features (comma separated)',alt:'Alt text'};
+ customSettings:['key','value','image','video'],
+ ads:['title','text','link','startDate','endDate','order','active','image','video']};
+const LABELS={link:'Link on tap (https://… or #/page)',startDate:'Start date',endDate:'End date',order:'Position / order (1 = first)',desc:'Description',brand:'Division',division:'Division',q:'Question',a:'Answer',url:'URL / link',image:'Picture / image',video:'Video',variants:'Variants (comma separated)',features:'Features (comma separated)',alt:'Alt text'};
 const editBtn=(kind,id)=>`<button class="btn small navy" data-edit="${kind}:${id}">✏️ Edit</button>`;
 const delBtn=(kind,id)=>`${editBtn(kind,id)} <button class="btn small ghost" data-del="${kind}:${id}">🗑️ Delete</button>`;
 const addBtn=(kind,label)=>`<p style="margin:.6rem 0"><button class="btn small gold" data-addnew="${kind}">➕ ${label||'Add new'}</button></p>`;
@@ -193,8 +194,9 @@ function openEdit(kind,id){
    return `<label><input type="checkbox" name="${f}" ${v!==false?'checked':''} style="width:auto"> ${label}</label>`;
   if(['desc','body','note','message','text','a','reply'].includes(f))
    return `<label>${label}</label><textarea name="${f}">${esc(Array.isArray(v)?v.join(', '):(v??''))}</textarea>`;
-  const num=['price','stock','progress','lessons','amount','rating','orders','total'].includes(f);
-  return `<label>${label}</label><input name="${f}" ${num?'type="number" min="0"':''} value="${esc(Array.isArray(v)?v.join(', '):(v??''))}">`;};
+  const num=['price','stock','progress','lessons','amount','rating','orders','total','order'].includes(f);
+  const typ=['startDate','endDate','date','deadline','due'].includes(f)?'type="date"':(num?'type="number" min="0"':'');
+  return `<label>${label}</label><input name="${f}" ${typ} value="${esc(Array.isArray(v)?v.join(', '):(v??''))}">`;};
  const ov=document.createElement('div');ov.id='editOverlay';
  ov.style.cssText='position:fixed;inset:0;background:rgba(5,10,30,.65);z-index:99;overflow:auto;padding:1rem';
  ov.innerHTML=`<form class="form" id="editForm" style="max-width:560px;margin:2rem auto;background:var(--card,#fff)">
@@ -213,10 +215,11 @@ function openEdit(kind,id){
    else if(f==='image'||(kind==='media'&&f==='url'))target[f]=imgVal(fd,f);
    else if(['active','approved','featured','read'].includes(f))target[f]=!!fd.get(f);
    else if(['variants','features'].includes(f))target[f]=String(fd.get(f)||'').split(',').map(x=>x.trim()).filter(Boolean);
-   else if(['price','stock','progress','lessons','amount','rating','orders','total'].includes(f)){
+   else if(['price','stock','progress','lessons','amount','rating','orders','total','order'].includes(f)){
      const n=fd.get(f);target[f]=n===''?'':+n;}
    else target[f]=fd.get(f);});
   if(kind==='products')target.brand='mart';
+  if(kind==='ads'&&isNew&&(target.order===''||target.order==null))target.order=arr.length+1;
   if(isNew){target.id=kind==='orders'?'DEMO-'+Math.floor(1000+Math.random()*9000)
     :kind==='invoices'?'DEMO-INV-'+Math.floor(100+Math.random()*900):Date.now();
    arr.unshift(target);}
@@ -230,7 +233,7 @@ function section(route){
   return `<div class="card" style="margin-bottom:1.2rem"><h3>Quick add</h3>
    <div class="row">${addBtn('services','Service')}${addBtn('products','MART product')}
    ${addBtn('news','News')}${addBtn('reviews','Review')}${addBtn('inquiries','Inquiry')}
-   ${addBtn('tasks','Task')}<a class="btn small gold" href="#/divisions">➕ Division</a></div>
+   ${addBtn('tasks','Task')}${addBtn('ads','Home ad')}<a class="btn small gold" href="#/divisions">➕ Division</a></div>
    <p class="sub">Every item in every section has ✏️ Edit and 🗑️ Delete buttons.</p></div>
   <div class="kpis">
    <div class="kpi"><b>6</b><span>Divisions</span></div>
@@ -460,6 +463,21 @@ function section(route){
   <h3 style="margin-top:1.6rem">Corporate documents</h3>
   ${table(['Document','Kind','Note',''],(db.documents||[]).map(x=>`<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.kind||'')}</td><td>${esc(x.note||'')}</td><td>${delBtn('documents',x.id)}</td></tr>`))}`;
  }
+ if(route==='ads'){
+  const today=new Date().toISOString().slice(0,10);
+  const ads=[...(db.ads||[])].sort((x,y)=>(+x.order||0)-(+y.order||0));
+  const state=a=>a.active===false?'Off':(a.startDate&&a.startDate>today?'Scheduled':(a.endDate&&a.endDate<today?'Ended':'Live on homepage'));
+  return `<p class="sub">Home-screen ads appear in a banner/slider under the homepage hero. Add a <b>picture or video</b>, title, text and a link that opens on tap. Only active ads inside their start/end dates show; with no active ad the slider is hidden. <span class="demo-flag">Demo mode</span></p>`
+   +addBtn('ads','Add home ad')
+   +(ads.length?table(['Ad','Dates','Position','Status',''],ads.map((a,i)=>`<tr>
+     <td>${a.image?`<img src="${esc(a.image)}" alt="" style="width:72px;height:48px;object-fit:cover;border-radius:8px;vertical-align:middle"> `:''}${a.video?'🎬 ':''}<b>${esc(a.title||'(no title)')}</b>${a.link?`<br><span class="sub">${esc(a.link)}</span>`:''}</td>
+     <td>${esc(a.startDate||'—')} → ${esc(a.endDate||'—')}</td>
+     <td><b>${esc(a.order??i+1)}</b>
+      <button class="btn small ghost" data-admove="${a.id}:-1" ${i===0?'disabled':''}>⬆️</button>
+      <button class="btn small ghost" data-admove="${a.id}:1" ${i===ads.length-1?'disabled':''}>⬇️</button></td>
+     <td>${state(a)}</td><td>${delBtn('ads',a.id)}</td></tr>`))
+    :`<div class="empty">No home ads yet. Press <b>➕ Add home ad</b> to create the first one — picture or video, your choice.</div>`);
+ }
  if(route==='homepage'){
   const H=db.homepage||{};
   const chk=(k,label)=>`<label><input type="checkbox" name="${k}" ${H[k]!==false?'checked':''} style="width:auto"> ${label}</label>`;
@@ -471,6 +489,7 @@ function section(route){
    ${chk('showStats','Group statistics band')}
    ${chk('showPartners','Partnerships section')}
    ${chk('showDivisions','Divisions section')}
+   ${chk('showAds','Home-screen ads slider (under hero)')}
    ${chk('showReviews','Customer reviews section (approved only)')}
    ${imgField('heroImage','Homepage hero picture',db.settings.heroImage)}
    ${videoField('heroVideo','Homepage hero video',db.settings.heroVideo)}
@@ -940,7 +959,7 @@ function bind(route){
  add('#docForm',fd=>{db.documents=db.documents||[];
   db.documents.unshift({id:Date.now(),title:fd.get('title'),kind:fd.get('kind'),note:fd.get('note'),image:imgVal(fd,'image'),video:videoVal(fd,'video')});});
  add('#homeForm',fd=>{db.homepage={};
-  ['showSolutions','showInnovation','showPortfolio','showStats','showPartners','showDivisions','showReviews']
+  ['showAds','showSolutions','showInnovation','showPortfolio','showStats','showPartners','showDivisions','showReviews']
    .forEach(k=>db.homepage[k]=!!fd.get(k));
   db.settings.heroImage=imgVal(fd,'heroImage');db.settings.heroVideo=videoVal(fd,'heroVideo');
   RonaqDB.log(db,'Homepage sections updated');});
@@ -990,6 +1009,14 @@ function bind(route){
  document.querySelectorAll('[data-navdel]').forEach(b=>b.onclick=()=>{
   if(!confirm('Remove this menu item?'))return;db=RonaqDB.load();
   db.navConfig.splice(+b.dataset.navdel,1);save('Menu item removed.');render();});
+ document.querySelectorAll('[data-admove]').forEach(b=>b.onclick=()=>{
+  const [id,d]=b.dataset.admove.split(':');db=RonaqDB.load();db.ads=db.ads||[];
+  const sorted=[...db.ads].sort((x,y)=>(+x.order||0)-(+y.order||0));
+  const i=sorted.findIndex(x=>String(x.id)===String(id));const j=i+ +d;
+  if(i<0||j<0||j>=sorted.length)return;
+  [sorted[i],sorted[j]]=[sorted[j],sorted[i]];
+  sorted.forEach((a,ix)=>a.order=ix+1);db.ads=sorted;
+  RonaqDB.log(db,'Home ads reordered');save('Ad position saved.');render();});
  document.querySelectorAll('.perm-form').forEach(f=>f.onsubmit=e=>{e.preventDefault();
   db=RonaqDB.load();db.permissions=db.permissions||{};
   const pfd=new FormData(f);

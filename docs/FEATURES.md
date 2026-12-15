@@ -105,3 +105,15 @@ credentials exist; nothing simulated as paid. No secrets in frontend.
   picture as poster/fallback.
 - Production note: real video hosting needs Supabase Storage (or a video
   CDN) once the backend is connected; links keep working as-is.
+
+## Home-screen ads (2026-12-15)
+
+- Admin → 📢 Home Ads: add / edit / delete / reorder (⬆️⬇️) home-screen
+  ads with title, text, picture (upload or URL), video (link or small
+  upload), link opened on tap, start/end dates, active on/off and
+  position. Dashboard quick-add included; Homepage Editor can hide the
+  whole slider.
+- Public homepage shows active, in-date ads in a banner/slider under the
+  hero (video muted autoplay loop, picture as poster; tap opens the
+  link; dots + auto-advance when more than one). No active ad = slider
+  hidden. No ads are seeded — the admin creates the first one.
