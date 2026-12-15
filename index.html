@@ -5,7 +5,6 @@
 <link rel="stylesheet" href="shared/ronaq.css">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="shared/ronaq-data.js"></script>
-<script src="shared/ronaq-auth.js"></script>
 <script src="shared/ronaq-assistant.js"></script></head>
 <body>
 <div class="topbar" id="announceBar">RONAQ COMPANY &nbsp;•&nbsp; <b>CREATE. INNOVATE. GROW.</b> &nbsp;•&nbsp; A multi-brand digital corporate group</div>
@@ -14,7 +13,7 @@
 <button class="iconbtn burger" id="burger" aria-label="Menu">☰</button>
 <nav class="navlinks" id="navlinks"></nav>
 <button class="iconbtn" id="themeBtn" title="Light / dark mode">🌙</button>
-<a class="btn small ghost" id="loginBtn" href="#/login">Login</a>
+<a class="btn small ghost" href="#/login">Login</a>
 <a class="btn small gold" id="signupBtn" href="#/signup">Create Account</a>
 </div></header>
 <main id="app"></main>
@@ -153,23 +152,10 @@ function loadAccounts(){try{return JSON.parse(localStorage.getItem(ACCT_KEY))||[
 function saveAccounts(a){localStorage.setItem(ACCT_KEY,JSON.stringify(a));}
 function session(){try{return JSON.parse(localStorage.getItem(SESS_KEY))}catch(e){return null}}
 function setSession(email){localStorage.setItem(SESS_KEY,JSON.stringify({email}));}
-function currentAccount(){
- if(window.RonaqAuth&&RonaqAuth.user){
-  const u=RonaqAuth.user,pr=RonaqAuth.profile||{},md=u.user_metadata||{};
-  const roleMap={staff:'employee',brand_manager:'department_manager'};
-  return {name:pr.full_name||md.full_name||md.name||u.email,email:u.email,
-   phone:pr.phone||'',role:roleMap[pr.role]||pr.role||'client',
-   image:pr.avatar_url||md.avatar_url||md.picture||'',
-   provider:pr.provider||'google',real:true,created:pr.created_at||''};}
- const ss=session();if(!ss)return null;
+function currentAccount(){const ss=session();if(!ss)return null;
  return loadAccounts().find(a=>a.email===ss.email)||null;}
-function updateHeaderAuth(){
- const acct=currentAccount();const lb=$('#loginBtn'),sb=$('#signupBtn');
- if(lb){lb.textContent=acct?('👤 '+String(acct.name).split(' ')[0]):'Login';
-  lb.href=acct?'#/account':'#/login';}
- if(sb&&acct)sb.style.display='none';}
 function render(){
- db=RonaqDB.load();applySettings();buildNav();updateHeaderAuth();
+ db=RonaqDB.load();applySettings();buildNav();
  const parts=(location.hash.replace('#/','')||'home').split('?')[0].split('/');
  let route=parts[0],param=parts[1];
  /* legacy shop routes now live under the MART division only */
@@ -545,9 +531,7 @@ function render(){
  }
  else if(route==='signup'){
   h=`${pageHero('Create Account','Create your RONAQ COMPANY account','One account for the whole group — client projects, academy courses, partner and affiliate programmes.')}
-   <section class="narrow"><div class="form">${RonaqAuth.buttonHtml('Continue with Google')}
-   <p class="sub" style="text-align:center">— or create a demo account —</p></div>
-   <form class="form" id="signupForm" style="margin-top:1rem">
+   <section class="narrow"><form class="form" id="signupForm">
    <label>Full name</label><input name="name" required>
    <label>Email</label><input name="email" type="email" required>
    <label>WhatsApp number</label><input name="phone" placeholder="03xx xxxxxxx">
@@ -565,9 +549,7 @@ function render(){
  }
  else if(route==='login'){
   h=`${pageHero('Login','Login to RONAQ COMPANY','Access your dashboard — client, student, partner, affiliate or staff.')}
-   <section class="narrow"><div class="form">${RonaqAuth.buttonHtml('Continue with Google')}
-   <p class="sub" style="text-align:center">— or login with email —</p></div>
-   <form class="form" id="loginForm" style="margin-top:1rem">
+   <section class="narrow"><form class="form" id="loginForm">
    <label>Email</label><input name="email" type="email" required>
    <label>Password</label><input name="password" type="password" required>
    <p><button class="btn" style="width:100%">Login</button></p>
@@ -611,7 +593,7 @@ function render(){
   h=`${pageHero('My Account',esc(roleName)+' Dashboard','Welcome, '+esc(acct.name)+'.')}
    <section class="wrap">
    <div class="row" style="justify-content:space-between">
-    <p>${acct.image?`<img class="thumb" style="border-radius:50%;width:44px;height:44px" src="${esc(acct.image)}" alt=""> `:''}<b>${esc(acct.name)}</b> · ${esc(acct.email)} · <span class="tag gold">${esc(roleName)}</span> ${acct.real?'<span class="tag">✓ Google account</span>':'<span class="demo-flag">Demo account</span>'}</p>
+    <p><b>${esc(acct.name)}</b> · ${esc(acct.email)} · <span class="tag gold">${esc(roleName)}</span> <span class="demo-flag">Demo account</span></p>
     <button class="btn small" id="acctLogout">Logout</button></div>
    <div class="grid" style="margin-top:1.2rem">${roleCards[acct.role]||roleCards.client}
     <div class="card"><h3>Support Tickets</h3><p>${(db.demoData.tickets||[]).length} ticket(s) on this device.</p>
@@ -621,7 +603,7 @@ function render(){
    <form class="form" id="profileForm" style="margin-top:1.6rem"><h3>Profile &amp; settings</h3>
     <label>Full name</label><input name="name" value="${esc(acct.name)}" required>
     <label>WhatsApp number</label><input name="phone" value="${esc(acct.phone||'')}">
-    ${acct.real?'<p class="sub">Signed in with Google — no password needed.</p>':'<label>New password (leave blank to keep)</label><input name="password" type="password" minlength="8">'}
+    <label>New password (leave blank to keep)</label><input name="password" type="password" minlength="8">
     <p><button class="btn small">Save profile</button></p></form>
    </section>`;
  }
@@ -675,7 +657,6 @@ function render(){
  bind();
 }
 function bind(){
- RonaqAuth.bindButtons(toast);
  const adsTrack=$('#adsTrack');
  if(adsTrack){
   const dots=[...document.querySelectorAll('[data-addot]')];
@@ -772,12 +753,9 @@ function bind(){
   sessionStorage.removeItem('ronaq_recover');
   toast('Password updated. Please login.');location.hash='#/login';render();};
  const alo=$('#acctLogout');
- if(alo)alo.onclick=async()=>{await RonaqAuth.signOut();localStorage.removeItem(SESS_KEY);toast('Logged out.');location.hash='#/home';render();};
+ if(alo)alo.onclick=()=>{localStorage.removeItem(SESS_KEY);toast('Logged out.');location.hash='#/home';render();};
  const pf=$('#profileForm');
- if(pf)pf.onsubmit=async e=>{e.preventDefault();const fd=new FormData(pf);
-  if(RonaqAuth.user){const r=await RonaqAuth.updateOwnProfile(
-    {full_name:fd.get('name'),phone:fd.get('phone')});
-   toast(r.error||'Profile saved.');render();return;}
+ if(pf)pf.onsubmit=e=>{e.preventDefault();const fd=new FormData(pf);
   const accounts=loadAccounts();const acct=accounts.find(a=>a.email===session().email);
   if(acct){acct.name=fd.get('name');acct.phone=fd.get('phone');
    if(fd.get('password'))acct.pw=hashPw(fd.get('password'));saveAccounts(accounts);}
@@ -795,11 +773,6 @@ function bind(){
   toast('Address saved (demo).');render();};
 }
 window.addEventListener('hashchange',render);
-RonaqAuth.onChange(()=>{updateHeaderAuth();
- const r=(location.hash.replace('#/','')||'home').split('/')[0];
- if(RonaqAuth.user&&['login','signup'].includes(r)){location.hash='#/account';}
- else if(['account','login','signup'].includes(r))render();});
-RonaqAuth.init();
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script>
