@@ -271,15 +271,15 @@ function section(route){
 
  if(route==='adminlinks'){
   const links=[
-   ['🏢 RONAQ COMPANY Admin','https://ronaq-company-admin.vercel.app/'],
-   ['🛍️ Ronaq Deals Admin','https://ronaq-deals.vercel.app/admin'],
-   ['🎨 Ronaq Digital Admin','https://ronaq-digital.vercel.app/admin'],
-   ['🎓 Pacta test 2027 Admin','https://online-test-pacta.vercel.app/admin.html'],
-   ['🧾 POS (asifkhan) Admin','https://asifkhan-pos.vercel.app/admin.html']];
+   ['🏢 RONAQ COMPANY Admin','https://ronaq-company-admin.vercel.app/','imranyaseen67009@gmail.com'],
+   ['🛍️ Ronaq Deals Admin','https://ronaq-deals.vercel.app/admin','imranyaseen67009@gmail.com'],
+   ['🎨 Ronaq Digital Admin','https://ronaq-digital.vercel.app/admin','imranyaseen67009@gmail.com'],
+   ['🎓 Pacta test 2027 Admin','https://online-test-pacta.vercel.app/admin.html','imranyaseen67009@gmail.com'],
+   ['🧾 POS (asifkhan) Admin','https://asifkhan-pos.vercel.app/admin.html','Not created yet — create admin with imranyaseen67009@gmail.com']];
   return `<div class="card"><h3>🔐 All Admin Links</h3>
    <p class="sub">Private — these admin links are only on this admin page, not on the public website.</p>
-   ${links.map(l=>`<p style="margin:.9rem 0"><a class="btn small gold" href="${l[1]}" target="_blank" rel="noopener">${l[0]} ↗</a><br><span class="sub">${l[1]}</span></p>`).join('')}
-   <p style="margin:.9rem 0"><b>🎬 RONAQ AI Video</b><br><span class="sub">No separate admin page — login is on the site itself: <a href="https://ronaq-ai-video.vercel.app" target="_blank" rel="noopener">ronaq-ai-video.vercel.app</a></span></p>
+   ${links.map(l=>`<p style="margin:.9rem 0"><a class="btn small gold" href="${l[1]}" target="_blank" rel="noopener">${l[0]} ↗</a><br><span class="sub">${l[1]}<br>📧 ${l[2]}</span></p>`).join('')}
+   <p style="margin:.9rem 0"><b>🎬 RONAQ AI Video</b><br><span class="sub">No separate admin page — login is on the site itself with 📧 onlinetest2027.28@gmail.com: <a href="https://ronaq-ai-video.vercel.app" target="_blank" rel="noopener">ronaq-ai-video.vercel.app</a></span></p>
   </div>`;
  }
  if(route==='divisions'){
