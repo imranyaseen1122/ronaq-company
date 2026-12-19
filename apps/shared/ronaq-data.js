@@ -43,8 +43,8 @@ const seed={
    url:'',services:['Website Development','Software Development','Web Applications','E-commerce Solutions','Landing Pages','Maintenance & Support']},
   {id:'ai',name:'RONAQ AI',icon:'🤖',color:'#7c3aed',active:true,category:'Artificial Intelligence',
    tagline:'AI tools, automation and intelligent solutions',
-   desc:'Artificial intelligence tools, AI automation, AI content services and integrations that help businesses serve customers faster.',
-   url:'',services:['AI Tools','AI Automation','AI Chatbots','AI Content Services','AI Integrations','AI Consulting']},
+   desc:'Artificial intelligence tools, AI automation, AI content services and integrations that help businesses serve customers faster. Create AI videos on RONAQ AI Video.',
+   url:'https://ronaq-ai-video.vercel.app',services:['AI Video','AI Tools','AI Automation','AI Chatbots','AI Content Services','AI Integrations','AI Consulting']},
   {id:'creative',name:'RONAQ CREATIVE',icon:'🎨',color:'#db2777',active:true,category:'Design & Media Production',
    tagline:'Branding, design and video production',
    desc:'Graphic design, branding, logo design, video editing and complete creative production for brands that want to stand out.',
@@ -84,6 +84,7 @@ const seed={
  portfolio:[
   {id:1,title:'Ronaq Deals online store',brand:'mart',desc:'76-product e-commerce store with admin, orders and WhatsApp ordering — operated by RONAQ MART.',url:'https://ronaq-deals.vercel.app'},
   {id:2,title:'Ronaq Digital services store',brand:'creative',desc:'16 digital services with ordering and admin dashboard — operated by RONAQ CREATIVE.',url:'https://ronaq-digital.vercel.app'},
+  {id:4,title:'RONAQ AI Video',brand:'ai',desc:'Create AI videos online — operated by RONAQ AI.',url:'https://ronaq-ai-video.vercel.app'},
   {id:3,title:'Demo project — corporate website',brand:'web',desc:'DEMO portfolio entry. Real completed projects are added by the Super Admin.',url:''}],
  solutions:[
   {id:1,title:'For small businesses',desc:'Website, logo, social media and online selling — set up by WEB, CREATIVE, MARKETING and MART together.'},
@@ -157,6 +158,8 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const db=JSON.pa
  /* migrate older demo data: products belong to MART only */
  if(db.products)db.products=db.products.filter(p=>p.brand==='mart');
  if(!db.company)db.company=JSON.parse(JSON.stringify(seed.company));
+ /* RONAQ AI live website link for existing visitors */
+ if(Array.isArray(db.brands)){const ai=db.brands.find(b=>b.id==='ai');if(ai&&!ai.url)ai.url='https://ronaq-ai-video.vercel.app';}
  if(!db.inquiries)db.inquiries=[];
  if(!db.ads)db.ads=[];
  if(!db.departments)db.departments=JSON.parse(JSON.stringify(seed.departments));
