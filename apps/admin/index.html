@@ -19,7 +19,7 @@ function save(msg){const ok=RonaqDB.save(db);
  if(msg)toast(msg);return true;}
 const brand=id=>db.brands.find(b=>b.id===id)||{};
 const NAV=[
- ['Headquarters',[['dashboard','📊 Dashboard & Analytics'],['reports','📈 Reports & Revenue'],
+ ['Headquarters',[['dashboard','📊 Dashboard & Analytics'],['adminlinks','🔐 All Admin Links'],['reports','📈 Reports & Revenue'],
    ['roles','👑 Role Dashboards'],['divisions','🏢 Divisions'],
    ['content','🧩 Pages & Content'],['homepage','🏠 Homepage Editor'],['ads','📢 Home Ads'],
    ['navmgr','🧭 Navigation'],['portfolio','🖼️ Portfolio, Solutions & FAQ'],['reviews','⭐ Reviews'],['media','🖼️ Media & Images'],['news','📰 News & Careers'],
@@ -234,7 +234,8 @@ function section(route){
    <div class="row">${addBtn('services','Service')}${addBtn('products','MART product')}
    ${addBtn('news','News')}${addBtn('reviews','Review')}${addBtn('inquiries','Inquiry')}
    ${addBtn('tasks','Task')}${addBtn('ads','Home ad')}<a class="btn small gold" href="#/divisions">➕ Division</a></div>
-   <p class="sub">Every item in every section has ✏️ Edit and 🗑️ Delete buttons.</p></div>
+   <p class="sub">Every item in every section has ✏️ Edit and 🗑️ Delete buttons.</p>
+   <p style="margin-top:.8rem"><a class="btn small gold" href="#/adminlinks">🔐 All Admin Links</a></p></div>
   <div class="kpis">
    <div class="kpi"><b>6</b><span>Divisions</span></div>
    <div class="kpi"><b>${db.services.length}</b><span>Services</span></div>
@@ -266,6 +267,20 @@ function section(route){
      <td>Rs ${(db.expenses||[]).filter(e=>e.division===b.id).reduce((x,e)=>x+(+e.amount||0),0)}</td></tr>`))}
    <p class="sub">Monthly reports generate from real orders/invoices once the backend is connected.</p>
    <p style="margin-top:1rem"><button class="btn small navy" id="exportBtn">Export demo data (JSON)</button></p></div>`:''}`;
+ }
+
+ if(route==='adminlinks'){
+  const links=[
+   ['🏢 RONAQ COMPANY Admin','https://ronaq-company-admin.vercel.app/'],
+   ['🛍️ Ronaq Deals Admin','https://ronaq-deals.vercel.app/admin'],
+   ['🎨 Ronaq Digital Admin','https://ronaq-digital.vercel.app/admin'],
+   ['🎓 Pacta test 2027 Admin','https://online-test-pacta.vercel.app/admin.html'],
+   ['🧾 POS (asifkhan) Admin','https://asifkhan-pos.vercel.app/admin.html']];
+  return `<div class="card"><h3>🔐 All Admin Links</h3>
+   <p class="sub">Private — these admin links are only on this admin page, not on the public website.</p>
+   ${links.map(l=>`<p style="margin:.9rem 0"><a class="btn small gold" href="${l[1]}" target="_blank" rel="noopener">${l[0]} ↗</a><br><span class="sub">${l[1]}</span></p>`).join('')}
+   <p style="margin:.9rem 0"><b>🎬 RONAQ AI Video</b><br><span class="sub">No separate admin page — login is on the site itself: <a href="https://ronaq-ai-video.vercel.app" target="_blank" rel="noopener">ronaq-ai-video.vercel.app</a></span></p>
+  </div>`;
  }
  if(route==='divisions'){
   return `<form class="form" id="divAddForm"><h3>Add a new division / company</h3>
