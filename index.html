@@ -90,6 +90,25 @@ function applySettings(){
   'WhatsApp: +'+esc(String(S.whatsapp||'').replace(/\D/g,'')),
   S.email?esc(S.email):'',S.address?esc(S.address):''].filter(Boolean).join('<br>');
 }
+/* 3D rack presentation (reference-inspired): divisions hang from a rail,
+   sway gently and tilt in 3D under the pointer. Real division data only. */
+const rackCard=(b,i)=>`<a class="rack-item" style="--dc:${esc(b.color)};--sway:${(i%3)*0.7}s" href="#/division/${b.id}" aria-label="${esc(b.name)}">
+ <span class="rack-hook" aria-hidden="true"></span>
+ <span class="rack-card">
+  ${RonaqDB.mediaHtml({image:b.banner,video:b.bannerVideo||b.video},'rack-media',b.name)}
+  <span class="rack-mark">${markImg(b)}</span>
+  <span class="rack-cat">${esc(b.category)}</span>
+  <span class="rack-name">${esc(b.name)}</span>
+  <span class="rack-tag">${esc(b.tagline||'')}</span>
+  <span class="rack-cta">Visit division →</span>
+ </span></a>`;
+const rackHtml=brands=>`<section class="rack-sec"><div class="wrap">
+ <div class="sec-head"><div><div class="kicker">The Rack</div>
+ <h2 class="sec">Pick one off the rack</h2>
+ <p class="sub">Six divisions, hanging side by side. Tap any one to step inside.</p></div></div>
+ <div class="rack-rail" aria-hidden="true"></div>
+ <div class="rack-row">${brands.map(rackCard).join('')}</div>
+</div></section>`;
 const divCard=b=>`<div class="card div-card fade" style="--dc:${esc(b.color)}">
  ${RonaqDB.mediaHtml({image:b.banner,video:b.bannerVideo||b.video},'div-banner div-video',b.name)}
  <div class="div-mark">${markImg(b)}</div>
@@ -206,7 +225,8 @@ function render(){
  let h='';
  if(route==='home'){
   h=`${openingHtml()}<section class="hero"><div class="hero-in fade">
-   <div class="kicker">RONAQ COMPANY — Parent Corporation</div>
+   <div class="kicker">Parent Corporation</div>
+   <div class="hero-brand">RONAQ <span>COMPANY</span></div>
    <h1>${esc(db.settings.heroTitle||'One group. Six companies. Built for the digital future.')}</h1>
    <p>${esc(db.settings.heroText)}</p>
    <div class="row"><a class="btn gold" href="#/divisions">Explore our divisions</a>
@@ -220,6 +240,7 @@ function render(){
     <div><b>24/7</b><span>WhatsApp support</span></div>
    </div></div></section>
    ${homeAdsHtml()}
+   ${rackHtml(brands)}
    <section class="wrap"><div class="kicker">The Group</div>
    <h2 class="sec">A corporate group, not a single shop</h2><div class="gold-rule"></div>
    <p class="sub" style="max-width:860px">${esc(C.intro||'')}</p>
@@ -812,6 +833,19 @@ function bind(){
    address:fd.get('address'),city:fd.get('city')});RonaqDB.save(db);
   toast('Address saved (demo).');render();};
 }
+/* 3D tilt: cards lean toward the pointer; touch scrolling stays untouched. */
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ document.addEventListener('pointermove',e=>{
+  const el=e.target.closest&&e.target.closest('.rack-item,.div-card');
+  document.querySelectorAll('.tilting').forEach(x=>{if(x!==el){x.classList.remove('tilting');x.style.removeProperty('--rx');x.style.removeProperty('--ry');}});
+  if(!el||e.pointerType==='touch')return;
+  const r=el.getBoundingClientRect();
+  const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+  el.classList.add('tilting');
+  el.style.setProperty('--ry',(px*14).toFixed(2)+'deg');
+  el.style.setProperty('--rx',(-py*10).toFixed(2)+'deg');});
+ document.addEventListener('pointerleave',()=>{
+  document.querySelectorAll('.tilting').forEach(x=>x.classList.remove('tilting'));},true);}
 window.addEventListener('hashchange',render);
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
